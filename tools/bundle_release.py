@@ -10,7 +10,7 @@ root = Path(__file__).resolve().parents[1]
 props = dict(line.split('=', 1) for line in (root / 'gradle.properties').read_text().splitlines() if '=' in line)
 version = props['aiVersion']
 repo = root / 'build/staging-repo'
-expected = {'neton-ai'} | {'neton-ai-' + t for t in ('macosarm64', 'macosx64', 'linuxx64', 'linuxarm64', 'mingwx64')}
+expected = {'neton-ai'} | {'neton-ai-' + t for t in ('macosarm64', 'linuxx64', 'linuxarm64', 'mingwx64')}
 assert {p.name for p in (repo / 'com/netonstream').iterdir() if p.is_dir()} == expected
 manifest = {'version': version, 'frameworkVersion': props['netonVersion'],
             'commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip(), 'files': {}}

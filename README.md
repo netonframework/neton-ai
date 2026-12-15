@@ -31,7 +31,7 @@ Candidates are CI artifacts, not Maven Central releases. AI release staging is b
 candidate pin exists. Without a pin, CI requires `netonVersion` to be published on Maven Central.
 
 Use `linuxX64` or `mingwX64` on those hosts. CI runs actual Native tests and links the
-sample on all three, plus a compiled five-target ABI baseline on macOS. Fixtures are
+sample on all three, plus a compiled four-target ABI baseline on macOS. Fixtures are
 deterministic protocol replays, not certification of live third-party services.
 
 ## Release procedure

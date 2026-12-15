@@ -10,7 +10,6 @@ repositories {
 kotlin {
     compilerOptions { optIn.add("neton.ai.ExperimentalNetonAiApi") }
     macosArm64()
-    macosX64()
     linuxX64()
     linuxArm64()
     mingwX64()
@@ -29,7 +28,6 @@ kotlin {
             dependsOn(posixMain)
         }
         val macosArm64Main by getting { dependsOn(macosMain) }
-        val macosX64Main by getting { dependsOn(macosMain) }
         val linuxX64Main by getting { dependsOn(linuxMain) }
         val linuxArm64Main by getting { dependsOn(linuxMain) }
         val mingwX64Main by getting { dependsOn(nativeMain) }
@@ -49,7 +47,7 @@ kotlin {
 
         // 读文件的测试（真实上游回放样本）只在 POSIX 目标上跑
         val posixTest by creating { dependsOn(commonTest.get()) }
-        listOf("macosArm64Test", "macosX64Test", "linuxX64Test", "linuxArm64Test").forEach { name ->
+        listOf("macosArm64Test", "linuxX64Test", "linuxArm64Test").forEach { name ->
             getByName(name).dependsOn(posixTest)
         }
 

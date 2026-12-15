@@ -19,7 +19,7 @@ class BundleTest(unittest.TestCase):
         shutil.copyfile(Path(__file__).with_name('bundle_release.py'), self.script)
         (self.root / 'gradle.properties').write_text('aiVersion=0.1.0-alpha.1\nnetonVersion=1.0.0-beta26\n')
         self.repo = self.root / 'build/staging-repo/com/netonstream'
-        self.artifacts = ['neton-ai'] + ['neton-ai-' + t for t in ('macosarm64', 'macosx64', 'linuxx64', 'linuxarm64', 'mingwx64')]
+        self.artifacts = ['neton-ai'] + ['neton-ai-' + t for t in ('macosarm64', 'linuxx64', 'linuxarm64', 'mingwx64')]
         for artifact in self.artifacts:
             directory = self.repo / artifact / '0.1.0-alpha.1'
             directory.mkdir(parents=True)
@@ -35,7 +35,7 @@ class BundleTest(unittest.TestCase):
     def execute(self):
         with patch('subprocess.check_output', return_value='a' * 40), patch('subprocess.run') as verify:
             runpy.run_path(str(self.script), run_name='__main__')
-            self.assertEqual(verify.call_count, 24)
+            self.assertEqual(verify.call_count, len(self.artifacts) * 4)
             for call in verify.call_args_list:
                 self.assertEqual(call.args[0][:3], ['gpg', '--batch', '--verify'])
                 self.assertTrue(call.kwargs['check'])
@@ -44,9 +44,9 @@ class BundleTest(unittest.TestCase):
         self.execute()
         manifest = json.loads((self.root / 'build/release-manifest.json').read_text())
         self.assertEqual(manifest['frameworkVersion'], '1.0.0-beta26')
-        self.assertEqual(len(manifest['files']), 48)
+        self.assertEqual(len(manifest['files']), len(self.artifacts) * 8)
         with zipfile.ZipFile(self.root / 'build/central-bundle.zip') as bundle:
-            self.assertEqual(len(bundle.namelist()), 240)
+            self.assertEqual(len(bundle.namelist()), len(self.artifacts) * 40)
 
     def test_missing_signature_rejected(self):
         next(self.repo.rglob('*.asc')).unlink()
