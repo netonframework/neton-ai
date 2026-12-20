@@ -47,8 +47,11 @@ data class AiRequest(
     val metadata: Map<String, String> = emptyMap(),
     /** 遥测里标识这类调用的名字（如 `support-agent`），对应语义约定的 agent 名称。 */
     val functionId: String? = null,
+    /** Per generate/stream limit for local tool requests, including resumed approvals. Null is unlimited. */
+    val maxToolCalls: Int? = null,
 ) {
     init {
+        require(maxToolCalls == null || maxToolCalls >= 0) { "maxToolCalls must be >= 0" }
         require(maxRetries >= 0) { "maxRetries must be >= 0" }
         require(toolCallConcurrency >= 1) { "toolCallConcurrency must be >= 1" }
     }
@@ -186,6 +189,7 @@ class AiRequestBuilder {
     var authorizer: AiToolAuthorizer? = null
     var toolApprovalSecret: String? = null
     var repairToolCall: AiToolCallRepair? = null
+    var maxToolCalls: Int? = null
     var toolCallConcurrency: Int = 8
     var prepareStep: AiPrepareStep? = null
     var callbacks: AiCallbacks? = null
@@ -252,6 +256,7 @@ class AiRequestBuilder {
         toolApprovalSecret = toolApprovalSecret,
         repairToolCall = repairToolCall,
         toolCallConcurrency = toolCallConcurrency,
+        maxToolCalls = maxToolCalls,
         principal = principal,
         maxRetries = maxRetries,
         timeout = timeout,

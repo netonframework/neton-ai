@@ -16,11 +16,57 @@ import kotlin.test.assertTrue
 class ApprovalTest {
     private var executed = mutableListOf<String>()
 
-    private fun tool(name: String, needsApproval: Boolean = false) = AiTool(
-        name, name,
+    private fun tool(name: String, needsApproval: Boolean = false, parallel: Boolean = false) = AiTool(
+        name, name, parallelSafe = parallel,
         needsApproval = if (needsApproval) AiNeedsApproval { _, _ -> true } else null,
         execute = AiToolExecutor { input, _ -> executed += name; AiToolOutput.Text("did $name $input") },
     )
+
+    @Test
+    fun budgetRejectsWholeParallelBatchAcrossSteps() = runTest {
+        val ai = ScriptedAiProvider(scripts = listOf(
+            AiScript.toolCall("1", "read"),
+            AiScript.toolCalls(ToolCallBlock("2", "read", "{}"), ToolCallBlock("3", "read", "{}")),
+        )).client()
+        val failure = assertFailsWith<AiException> {
+            ai.generate { user("go"); tool(tool("read", parallel = true)); maxToolCalls = 2 }
+        }
+        assertIs<AiError.InvalidRequest>(failure.error)
+        assertEquals(listOf("read"), executed)
+    }
+
+    @Test
+    fun streamHonoursZeroToolBudget() = runTest {
+        val ai = ScriptedAiProvider(scripts = listOf(AiScript.toolCall("1", "read"))).client()
+        assertFailsWith<IllegalArgumentException> { aiRequest { user("go"); maxToolCalls = -1 } }
+        val failure = assertFailsWith<AiException> {
+            ai.stream { user("go"); tool(tool("read")); maxToolCalls = 0 }.result()
+        }
+        assertIs<AiError.InvalidRequest>(failure.error)
+        assertTrue(executed.isEmpty())
+    }
+
+    @Test
+    fun approvedToolIsNotReplayedOnModelFallback() = runTest {
+        val tools = listOf(tool("pay", true))
+        val start = AiRequest(messages = listOf(AiMessage.user("pay")), tools = tools)
+        val first = ScriptedAiProvider(scripts = listOf(AiScript.toolCall("1", "pay"))).client().generate(start)
+        val decision = AiContent.ToolApprovalResponse(first.pendingApprovals.single().approvalId, approved = true)
+        val primary = ScriptedAiProvider("primary", listOf(AiScript.error(AiError.ServerError(500, "down"))))
+        val backup = ScriptedAiProvider("backup", listOf(AiScript.text("unexpected")))
+        val ai = AiClient.create {
+            provider(primary); provider(backup)
+            routing { policy("chat") { prefer("primary:m"); fallback("backup:m") } }
+        }
+        val history = start.messages + first.responseMessages
+        val resume = start.copy(messages = history + AiMessage.approvals(decision), modelPolicy = "chat", maxRetries = 0)
+        assertFailsWith<AiException> { ai.generate(resume.copy(maxToolCalls = 0)) }
+        assertFailsWith<AiException> { ai.generate(resume.copy(messages = history + AiMessage.approvals(decision, decision))) }
+        assertTrue(executed.isEmpty())
+        assertIs<AiError.ServerError>(assertFailsWith<AiException> { ai.generate(resume) }.error)
+        assertEquals(listOf("pay"), executed)
+        assertTrue(backup.requests.isEmpty())
+    }
 
     @Test
     fun userApprovalPausesAndResumesAcrossCalls() = runTest {

@@ -4,7 +4,7 @@ Official, optional AI integration for Neton. Source and sample history were extr
 from the framework; `neton.ai` packages and `com.netonstream:neton-ai` coordinates remain.
 AI versions no longer follow Framework versions and are not constrained by its BOM.
 
-Current release: **0.1.0**, built against the published Framework **1.1.0**, Kotlin **2.4.20**
+This source tree targets Framework **1.2.0-beta.1**, Kotlin **2.5.0**
 and JVM 17 build tooling. Do not mix arbitrary Kotlin/Native compiler versions.
 Upgrading AI alone does not require a framework release.
 Legacy `1.0.0-beta26` AI artifacts remain untouched. The independent version is intentionally
@@ -33,6 +33,58 @@ candidate pin exists. Without a pin, CI requires `netonVersion` to be published 
 Use `linuxX64` or `mingwX64` on those hosts. CI runs actual Native tests and links the
 sample on all three, plus a compiled four-target ABI baseline on macOS. Fixtures are
 deterministic protocol replays, not certification of live third-party services.
+
+## NetonAPI and function calling (source checkout)
+
+The new APIs below require this revision. Recompile Native consumers against the updated
+`AiRequest` constructor. The published 0.1.0 artifact is not evidence of these changes.
+
+```kotlin
+val ai = AiClient.create {
+    httpClient = http
+    providers { netonApi(apiKey = serverKey) }
+    routing { defaultModel = "netonapi:$enabledModel" }
+}
+```
+
+Choose a model enabled for the gateway account. The default base URL is
+`https://api.neton.cloud/v1`. For a self-hosted gateway supply an HTTPS `baseUrl` ending
+in `/v1`. Set `api = "responses"` for the Responses endpoint. The default is Chat
+Completions. Tool support varies by upstream model and route. Close the client and
+the caller-owned HTTP transport at shutdown.
+
+To run the read-only sample on Apple Silicon, set `NETON_API_KEY`, `NETON_API_MODEL`
+and optionally `NETON_API_BASE_URL` in the process environment. With these settings
+the sample uses NetonAPI exclusively. It checks that the model calls a local test
+function once and returns its value in a second step. Live calls can incur charges.
+
+```sh
+./gradlew :examples:neton-ai-sample:linkDebugExecutableMacosArm64
+examples/neton-ai-sample/build/bin/macosArm64/debugExecutable/neton-ai-sample.kexe
+```
+
+### Tool controls
+
+- Set `maxToolCalls` to cap client-side tool requests per generate or stream call.
+  Null preserves the previous behavior. Zero disallows local tool batches.
+  Every local call in an eligible batch counts, including invalid requests and
+  pending approvals. An oversized batch fails before any executor in that batch runs.
+  Earlier completed steps are not rolled back.
+- Approved calls resumed from history count toward the new request's limit. Duplicate
+  decisions for a pending tool call fail before execution. Once approval results are
+  appended, a provider failure cannot restart the run against another model.
+- Keep `stopWhen(AiStopCondition.stepCount(3))` and `toolCallConcurrency = 1` separate
+  from the total call limit. None of these protects against replay across independent
+  requests. Applications own durable idempotency and confirmation of writes.
+  Provider-hosted tools run upstream and are outside local approval and count limits.
+
+### SDK comparison and follow-up
+
+| Reference | Current behavior | Follow-up |
+|---|---|---|
+| [Vercel AI SDK tools](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling) | Use request-level toolApproval and explicit authorizer checks. The per-tool needsApproval hook remains available for compatibility. | Test policy changes between pause and resume. Keep provider-hosted tools out of local-only workflows. |
+| [LangChain middleware](https://docs.langchain.com/oss/python/langchain/middleware/built-in) | Request-wide call cap before batched execution. | Evaluate per-tool limits. Keep cross-turn budgets in the application ledger. |
+| [OpenAI Agents SDK tools](https://openai.github.io/openai-agents-python/tools/) | Local timeouts return an error result to the model. | Consider opt-in termination on timeout for non-repeatable tools, with explicit reconciliation by the caller. |
 
 ## Release procedure
 

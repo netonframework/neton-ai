@@ -41,6 +41,50 @@ class ProvidersHttpTest {
     private val get = AiTools.function("get", "get a value") { _, _ -> """{"v":42}""" }
 
     @Test
+    fun netonApiResponsesUsesConfiguredGatewayOnly() = runTest {
+        val http = ScriptedHttpClient().on(HttpClientMethod.Post, "") {
+            jsonResponse(200, """
+                {"id":"resp_1","object":"response","status":"completed","model":"m",
+                 "output":[{"type":"message","role":"assistant","id":"msg_1","content":[{"type":"output_text","text":"done"}]}]}""")
+        }
+        val ai = client(http, "custom:m") {
+            netonApi("test-key", "https://gateway.example/v1/", id = "custom", api = "responses")
+        }
+        assertEquals("done", ai.generate { user("hi") }.text)
+        assertEquals("https://gateway.example/v1/responses", http.recorded.single().url)
+        ai.close()
+        assertFailsWith<IllegalArgumentException> { client(http, "netonapi:m") { netonApi("") } }
+        assertFailsWith<IllegalArgumentException> { client(http, "netonapi:m") { netonApi("key", "http://gateway.example/v1") } }
+        assertFailsWith<IllegalArgumentException> { client(http, "netonapi:m") { netonApi("key", api = "other") } }
+    }
+
+    @Test
+    fun netonApiRoutesChatAndReturnsLocalToolOutput() = runTest {
+        var round = 0
+        val http = ScriptedHttpClient().on(HttpClientMethod.Post, "") {
+            if (++round == 1) jsonResponse(200, """
+                {"id":"1","choices":[{"index":0,"message":{"role":"assistant","tool_calls":[
+                  {"id":"c1","type":"function","function":{"name":"get","arguments":"{}"}}
+                ]},"finish_reason":"tool_calls"}]}""")
+            else jsonResponse(200, """
+                {"id":"2","choices":[{"index":0,"message":{"role":"assistant","content":"42"},"finish_reason":"stop"}]}""")
+        }
+        val ai = client(http, "netonapi:gateway-model") { netonApi("test-key") }
+        val result = ai.generate { user("value?"); tool(get); maxToolCalls = 1 }
+        assertEquals("42", result.text)
+        assertEquals(2, http.recorded.size)
+        for (request in http.recorded) {
+            assertEquals("https://api.neton.cloud/v1/chat/completions", request.url)
+            assertEquals("Bearer test-key", request.headers.get("Authorization"))
+            assertEquals("gateway-model", body(request.bodyText())["model"]!!.jsonPrimitive.content)
+        }
+        val output = body(http.recorded.last().bodyText())["messages"]!!.jsonArray.last().jsonObject
+        assertEquals("c1", output["tool_call_id"]!!.jsonPrimitive.content)
+        assertTrue(output["content"]!!.toString().contains("42"))
+        ai.close()
+    }
+
+    @Test
     fun anthropicHeadersAndToolLoopSendThinkingBackInOrder() = runTest {
         var round = 0
         val http = ScriptedHttpClient().on(HttpClientMethod.Post, "") {

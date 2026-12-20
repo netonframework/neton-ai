@@ -23,13 +23,46 @@ import neton.http.client.HttpClient
  *  - ANTHROPIC_API_KEY (optional, for Anthropic demo)
  */
 fun main() = runBlocking {
+    val gatewayKey = getEnv("NETON_API_KEY")?.takeIf { it.isNotBlank() }
+    if (gatewayKey != null) {
+        val gatewayModel = requireNotNull(getEnv("NETON_API_MODEL")?.takeIf { it.isNotBlank() }) {
+            "Set NETON_API_MODEL to an enabled NetonAPI model"
+        }
+        val http = HttpClient.create { requestMillis = 20_000 }
+        try {
+            val ai = AiClient.create {
+                httpClient = http
+                providers { netonApi(gatewayKey, getEnv("NETON_API_BASE_URL") ?: "https://api.neton.cloud/v1") }
+                routing { defaultModel = "netonapi:$gatewayModel" }
+            }
+            try {
+                var called = false
+                val result = ai.generate {
+                    user("Call get_value once and tell me the returned number.")
+                    tool("get_value", "Read the test value") { _, _ -> called = true; "42" }
+                    maxToolCalls = 1
+                    maxRetries = 0
+                    stopWhen(neton.ai.AiStopCondition.stepCount(2))
+                }
+                check(called && result.steps.size == 2 && "42" in result.text) {
+                    "NetonAPI model did not complete the expected get_value round trip"
+                }
+                println(result.text)
+            } finally {
+                ai.close()
+            }
+        } finally {
+            http.close()
+        }
+        return@runBlocking
+    }
     val openaiKey = getEnv("OPENAI_API_KEY")?.takeIf { it.isNotBlank() }
     val openaiBaseUrl = getEnv("OPENAI_BASE_URL")?.takeIf { it.isNotBlank() } ?: "https://api.openai.com/v1"
     val anthropicKey = getEnv("ANTHROPIC_API_KEY")?.takeIf { it.isNotBlank() }
 
     if (openaiKey == null && anthropicKey == null) {
         println("neton-ai sample: no API keys found in environment.")
-        println("Set OPENAI_API_KEY and/or ANTHROPIC_API_KEY to run live demos.")
+        println("Set NETON_API_KEY and NETON_API_MODEL, or OPENAI_API_KEY / ANTHROPIC_API_KEY.")
         println("(This sample compiles and binds the AiClient even without keys; it just skips live calls.)")
     }
 

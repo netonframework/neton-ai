@@ -122,6 +122,14 @@ internal class AgentLoop(
         val steps = mutableListOf<AiStep>()
         val discovered = HashSet<String>()
         var sourceCounter = 0
+        private var remainingCalls = request.maxToolCalls
+
+        // Reserve the entire batch before approval hooks or parallel executors can run.
+        private fun reserveCalls(count: Int) {
+            val left = remainingCalls ?: return
+            if (count > left) throw AiException(AiError.InvalidRequest("maxToolCalls exceeded"))
+            remainingCalls = left - count
+        }
 
         suspend fun execute(): AiResult {
             if (resolve(initialModel) == null) {
@@ -168,11 +176,15 @@ internal class AgentLoop(
                 else -> {}
             }
             val results = mutableListOf<AiContent.ToolResult>()
+            val decisions = mutableSetOf<String>()
             val approved = mutableListOf<Pair<AiContent.ToolCall, AiContent.ToolApprovalRequest>>()
             for (r in responses) {
                 val req = requests[r.approvalId] ?: throw AiException(AiError.InvalidRequest("unknown tool approval id '${r.approvalId}'"))
                 val call = calls[req.toolCallId] ?: throw AiException(AiError.InvalidRequest("no tool call '${req.toolCallId}' for approval '${r.approvalId}'"))
                 if (req.toolCallId in answered) continue
+                if (!decisions.add(req.toolCallId)) {
+                    throw AiException(AiError.InvalidRequest("multiple decisions for the same tool call"))
+                }
                 if (!r.approved) {
                     results += AiContent.ToolResult(call.call.id, call.call.name, AiToolOutput.Denied(r.reason))
                     continue
@@ -187,6 +199,7 @@ internal class AgentLoop(
             }
             // 按模型原始的调用顺序执行
             val order = calls.keys.toList()
+            reserveCalls(approved.size)
             approved.sortBy { order.indexOf(it.first.call.id) }
             val tools = request.tools
             val stepNumber = 0
@@ -258,7 +271,7 @@ internal class AgentLoop(
             } catch (e: AiException) {
                 telemetry.emit { AiTelemetryEvent.ModelCallError(ctx, stepNumber, modelId, modelMark.elapsedNow().inWholeMilliseconds, e.error) }
                 recordUsage(modelId, stepNumber, null, null, modelMark, e.error)
-                if (stepNumber == 1 && steps.isEmpty() && canFallback && e.error.isFallbackEligible() && !emittedOutput) throw Fallback(e.error)
+                if (stepNumber == 1 && steps.isEmpty() && responseMessages.isEmpty() && canFallback && e.error.isFallbackEligible() && !emittedOutput) throw Fallback(e.error)
                 throw e
             }
             val modelTimeMs = modelMark.elapsedNow().inWholeMilliseconds
@@ -284,6 +297,7 @@ internal class AgentLoop(
             // 工具
             val toolsMark = mutableMapOf<String, Long>()
             val execAllowed = call.finishReason == AiFinishReason.Stop || call.finishReason == AiFinishReason.ToolCalls
+            if (execAllowed) reserveCalls(call.content.count { it is AiContent.ToolCall && !it.providerExecuted })
             val outcome = if (execAllowed) handleTools(call.content, stepNumber, toolsMark) else ToolPhase(emptyList(), emptyList(), emptyList(), false)
 
             val assistantContent = call.content + outcome.approvalRequests
