@@ -9,6 +9,8 @@ import neton.ai.model.AiLanguageModel
 interface AiProvider {
     val id: String
     fun languageModel(modelId: String): AiLanguageModel?
+    fun compactionModel(modelId: String): neton.ai.AiCompactionModel? = null
+    fun moderationModel(modelId: String): neton.ai.AiModerationModel? = null
     fun embeddingModel(modelId: String): AiEmbeddingModel? = null
     fun imageModel(modelId: String): AiImageModel? = null
     fun videoModel(modelId: String): neton.ai.AiVideoModel? = null

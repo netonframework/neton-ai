@@ -77,6 +77,16 @@ internal class DefaultAiClient(
             super.generateVideo(request, pollIntervalMillis, timeoutMillis)
         }
 
+    override suspend fun compact(request: CompactRequest): CompactResult =
+        traced(AiOperation.Compact, request.model, emptyMap(), { it.usage }) {
+            model(request.model, "compact") { it.compactionModel(request.model.modelName) }.compact(request)
+        }
+
+    override suspend fun moderate(request: ModerationRequest): ModerationResult =
+        traced(AiOperation.Moderate, request.model, emptyMap(), { it.usage }) {
+            model(request.model, "moderation") { it.moderationModel(request.model.modelName) }.moderate(request)
+        }
+
     override fun imageModel(model: AiModelId): AiImageModel =
         model(model, "image") { it.imageModel(model.modelName) }
 

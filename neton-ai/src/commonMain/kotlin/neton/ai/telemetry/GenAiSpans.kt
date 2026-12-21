@@ -178,6 +178,8 @@ class GenAiSpans(
             return (if (c.functionId != null) "invoke_agent ${c.functionId}" else "invoke_agent") to attrs
         }
         val (op, output) = when (c.operation) {
+            AiOperation.Compact -> "compact" to null
+            AiOperation.Moderate -> "moderate" to null
             AiOperation.Embed -> "embeddings" to null
             AiOperation.Video -> "generate_content" to "video"
             AiOperation.Image -> "generate_content" to "image"

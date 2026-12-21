@@ -234,7 +234,10 @@ class AiRequestBuilder {
     /** 追加停止条件（设置后替换默认的 20 步上限，需要上限时一并写上 stepCount）。 */
     fun stopWhen(vararg conditions: AiStopCondition) { stopWhen.addAll(conditions) }
 
-    fun providerOptions(providerId: String, options: JsonObject) { providerOptions[providerId] = options }
+    fun providerOptions(providerId: String, options: JsonObject) {
+        providerOptions[providerId] = JsonObject(providerOptions[providerId].orEmpty() + options)
+    }
+    fun promptCache(providerId: String, policy: PromptCache) = providerOptions(providerId, policy.fields())
 
     fun build(): AiRequest = AiRequest(
         model = model?.let(AiModelId::parse),

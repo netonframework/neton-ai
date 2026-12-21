@@ -34,6 +34,9 @@ interface AiClient {
     fun stream(block: AiRequestBuilder.() -> Unit): Flow<AiStreamPart> = stream(aiRequest(block))
 
     /** 嵌入（自动按模型的单次上限切分、并发调用、逐批重试）。 */
+    suspend fun compact(request: CompactRequest): CompactResult = throw UnsupportedOperationException("compaction unavailable")
+    suspend fun moderate(request: ModerationRequest): ModerationResult = throw UnsupportedOperationException("moderation unavailable")
+
     suspend fun embed(request: EmbeddingRequest): EmbeddingResult
 
     /** Adapter capabilities, not a remote model catalog. */

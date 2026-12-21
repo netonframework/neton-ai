@@ -59,6 +59,8 @@ class OpenAiCompatibleProvider(
     override fun languageModel(modelId: String): AiLanguageModel =
         ProtocolTextModel(id, modelId, api.format, httpClient, endpoint, profile, logSink, debug)
 
+    override fun compactionModel(modelId: String): neton.ai.AiCompactionModel = OpenAiOperations(http, modelId)
+    override fun moderationModel(modelId: String): neton.ai.AiModerationModel = OpenAiOperations(http, modelId)
     override fun embeddingModel(modelId: String): AiEmbeddingModel = OpenAiEmbeddingModel(modelId, http)
     override fun imageModel(modelId: String): AiImageModel = OpenAiImageModel(modelId, http)
     override fun videoModel(modelId: String): neton.ai.AiVideoModel = OpenAiVideoModel(modelId, http, videoCancellation, videoExtension)

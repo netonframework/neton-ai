@@ -33,6 +33,10 @@ class GeminiProvider(
         }
     }
 
+    override fun imageModel(modelId: String): neton.ai.provider.AiImageModel =
+        neton.ai.adapter.NativeImageModel(id,neton.ai.adapter.checkedModel(modelId),httpClient,baseUrl.trimEnd('/') + "/v1beta",
+            neton.ai.adapter.ImageProtocol.Google) { mapOf("x-goog-api-key" to apiKey) + defaultHeaders }
+
     override fun languageModel(modelId: String): AiLanguageModel =
         ProtocolTextModel(id, modelId, WireFormat.GEMINI, httpClient, endpoint, ProviderProfiles.CONSERVATIVE, logSink, debug)
 }

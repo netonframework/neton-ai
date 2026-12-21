@@ -2,7 +2,9 @@ package neton.ai.adapter
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.flow
-import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.*
+import neton.ai.SYSTEM_CACHE
+import neton.ai.protocol.transport.ByteStreamDecoder
 import neton.ai.AiError
 import neton.ai.AiException
 import neton.ai.AiLogSink
@@ -39,6 +41,10 @@ import neton.http.client.HttpClientTimeouts
 internal interface ProtocolEndpoint {
     fun url(modelName: String, stream: Boolean): String
     fun headers(stream: Boolean): Map<String, String>
+    fun prepare(body: JsonObject): JsonObject = body
+    fun response(body: JsonObject): JsonObject = body
+    suspend fun signedHeaders(url: String, body: String, stream: Boolean): Map<String,String> = headers(stream)
+    fun streamDecoder(): ByteStreamDecoder? = null
 }
 
 /**
@@ -66,24 +72,39 @@ internal class ProtocolTextModel(
     private fun encode(request: ChatRequest, stream: Boolean): Encoded {
         val ir = request.copy(model = modelId, stream = stream, streamUsage = if (stream && profile.streamUsage) true else null)
         val d = Diagnostics(target = format)
-        val encoded = profile.adapt(format, ProtocolConverter.encodeRequest(ir, format, d))
+        val encoded = profile.adapt(format, ProtocolConverter.encodeRequest(ir, format, d), ir.options.reasoning?.budgetTokens)
         val body: JsonObject = request.options.providerOptions[provider]?.let { extra ->
             // 厂商专属参数合并进请求体，保留字段不可覆盖（spec §4.3）
-            JsonObject(encoded + extra.filterKeys { it !in RESERVED_KEYS })
+            val merged = (encoded + extra.filterKeys { it !in RESERVED_KEYS && it != SYSTEM_CACHE }).toMutableMap()
+            extra[SYSTEM_CACHE]?.let { cache ->
+                require(format == WireFormat.ANTHROPIC && "cache_control" !in extra)
+                val blocks = when (val system = encoded["system"]) {
+                    is JsonArray -> system.toMutableList()
+                    is JsonPrimitive -> mutableListOf<JsonElement>(buildJsonObject { put("type","text"); put("text",system) })
+                    else -> throw IllegalArgumentException("system cache requires instructions")
+                }
+                require(blocks.isNotEmpty())
+                blocks[blocks.lastIndex] = JsonObject(blocks.last().jsonObject + ("cache_control" to cache))
+                merged["system"] = JsonArray(blocks)
+            }
+            JsonObject(merged)
         } ?: encoded
-        return Encoded(body.toString(), d.items.map(AiWarning::of))
+        return Encoded(endpoint.prepare(body).toString(), d.items.map(AiWarning::of))
     }
 
-    private fun httpRequest(body: String, stream: Boolean, options: AiModelCallOptions): HttpClientRequest {
+    private suspend fun httpRequest(body: String, stream: Boolean, options: AiModelCallOptions): HttpClientRequest {
         val url = endpoint.url(modelId, stream)
-        val headers = endpoint.headers(stream) + options.headers
+        val headers = endpoint.signedHeaders(url, body, stream)
+        val reserved = headers.keys.map { it.lowercase() }.toSet() + setOf("host","authorization","api-key","x-api-key","x-goog-api-key")
+        require(options.headers.keys.none { it.lowercase() in reserved && !it.equals("accept",true) })
+        val outgoing = headers + options.headers
         if (debug && logSink != null) {
-            logSink.invoke("ai.provider.$provider model=$modelId POST $url${if (stream) " (stream)" else ""} headers=${headers.withRedactedValues()}")
+            logSink.invoke("ai.provider.$provider model=$modelId POST $url${if (stream) " (stream)" else ""} headers=${outgoing.withRedactedValues()}")
         }
         return HttpClientRequest(
             method = HttpClientMethod.Post,
             url = url,
-            headers = HttpHeaders.from(headers),
+            headers = HttpHeaders.from(outgoing),
             body = HttpClientBody.Json(body),
             // 单次调用覆盖 provider 超时；provider 级默认由 ProviderTimeoutHttpClient 补齐。
             timeout = options.timeoutMillis?.let { HttpClientTimeouts(requestMillis = it, socketMillis = it) },
@@ -104,7 +125,7 @@ internal class ProtocolTextModel(
             throw AiException(withRetryAfter(err, headers))
         }
         val body = J.parseObject(resp.body) ?: throw AiException(AiError.Unknown("invalid JSON response from $provider", null))
-        return AiModelResult(codec.decodeResponse(body), enc.warnings, headers)
+        return AiModelResult(codec.decodeResponse(endpoint.response(body)), enc.warnings, headers)
     }
 
     override suspend fun stream(request: ChatRequest, options: AiModelCallOptions): AiModelStream {
@@ -113,18 +134,19 @@ internal class ProtocolTextModel(
             val decoder = codec.streamDecoder()
             val framer = SseFramer()
             val utf8 = Utf8StreamDecoder()
+            val binary = endpoint.streamDecoder()
             suspend fun handle(text: String) {
                 for (ev in framer.feed(text)) for (ie in decoder.decode(ev)) emit(ie)
             }
             try {
                 httpClient.stream(httpRequest(enc.body, stream = true, options)).collect { chunk ->
                     when (chunk) {
-                        is HttpClientStreamChunk.Bytes -> handle(utf8.decode(chunk.bytes))
-                        is HttpClientStreamChunk.Text -> handle(chunk.text)
+                        is HttpClientStreamChunk.Bytes -> handle(binary?.feed(chunk.bytes) ?: utf8.decode(chunk.bytes))
+                        is HttpClientStreamChunk.Text -> handle(binary?.feed(chunk.text.encodeToByteArray()) ?: chunk.text)
                         is HttpClientStreamChunk.Start, is HttpClientStreamChunk.End -> {}
                     }
                 }
-                handle(utf8.flush())
+                handle(binary?.finish() ?: utf8.flush())
                 for (ev in framer.finish()) for (ie in decoder.decode(ev)) emit(ie)
                 for (ie in decoder.finish()) emit(ie)
                 // 上游没给终止标记：流被截断，用量只是部分的

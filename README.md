@@ -4,14 +4,14 @@ Official, optional AI integration for Neton. Source and sample history were extr
 from the framework; `neton.ai` packages and `com.netonstream:neton-ai` coordinates remain.
 AI versions no longer follow Framework versions and are not constrained by its BOM.
 
-The **0.3.0** development tree targets Framework **1.2.0-beta.1**, Kotlin **2.5.0**
+The **0.4.0** development tree targets Framework **1.2.0-beta.1**, Kotlin **2.5.0**
 and JVM 17 build tooling. Do not mix arbitrary Kotlin/Native compiler versions.
 Upgrading AI alone does not require a framework release.
 Legacy `1.0.0-beta26` AI artifacts remain untouched. The independent version is intentionally
 lower: declare it explicitly; remove legacy AI dependencies/BOM constraints rather than
 relying on Gradle's highest-version conflict resolution. No downgrade is automatic.
 
-Published dependency for existing consumers (does not include the 0.3.0 APIs below)
+Published dependency for existing consumers (does not include the 0.3.0 or 0.4.0 APIs below)
 
 ```kotlin
 implementation("com.netonstream:neton-ai:0.1.0")
@@ -35,6 +35,13 @@ candidate pin exists. Without a pin, CI requires `netonVersion` to be published 
 Use `linuxX64` or `mingwX64` on those hosts. CI runs actual Native tests and links the
 sample on all three, plus a compiled four-target ABI baseline on macOS. Fixtures are
 deterministic protocol replays, not certification of live third-party services.
+
+## 0.4.0 providers (experimental, source checkout)
+
+See the [provider matrix and migration guide](docs/providers-0.4.0.md) for native
+language and image calls, Responses compaction, moderation, reasoning and prompt caching.
+The [compiled sample](examples/neton-ai-sample/src/commonMain/kotlin/neton/ai/sample/Providers.kt)
+does not submit paid requests on startup.
 
 ## 0.3.0 media SDK (experimental, source checkout)
 

@@ -1,6 +1,6 @@
 package neton.ai.protocol.profile
 
-import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.*
 import neton.ai.protocol.ir.WireFormat
 
 /**
@@ -25,7 +25,9 @@ data class ProviderProfile(
     val parallelToolCalls: Boolean = false,
 ) {
     /** 按配置调整编码好的请求报文。 */
-    fun adapt(format: WireFormat, body: JsonObject): JsonObject {
+    fun adapt(format: WireFormat, body: JsonObject): JsonObject = adapt(format, body, null)
+
+    internal fun adapt(format: WireFormat, body: JsonObject, budget: Int?): JsonObject {
         if (format != WireFormat.OPENAI_CHAT) return body
         val m = LinkedHashMap(body)
         if (!streamUsage) m.remove("stream_options")
@@ -33,6 +35,30 @@ data class ProviderProfile(
         val other = if (maxTokensField == "max_tokens") "max_completion_tokens" else "max_tokens"
         // 两个字段在部分厂商互斥（如火山方舟），只保留配置要求的那一个
         m.remove(other)?.let { if (maxTokensField !in m) m[maxTokensField] = it }
+        val effort = (m["reasoning_effort"] as? JsonPrimitive)?.contentOrNull
+        if (effort != null) {
+            val enabled = effort != "none"
+            when (name) {
+                "qwen", "siliconflow" -> {
+                    m.remove("reasoning_effort")
+                    m["enable_thinking"] = JsonPrimitive(enabled)
+                    if (enabled && budget != null) m["thinking_budget"] = JsonPrimitive(budget)
+                }
+                "deepseek", "kimi", "glm", "doubao" -> {
+                    m.remove("reasoning_effort")
+                    m["thinking"] = buildJsonObject { put("type",if (enabled) "enabled" else "disabled") }
+                    if (name == "deepseek" && enabled && effort in setOf("high","max")) m["reasoning_effort"] = JsonPrimitive(effort)
+                }
+                "openrouter" -> {
+                    m.remove("reasoning_effort")
+                    m["reasoning"] = buildJsonObject {
+                        if (!enabled) put("enabled",false)
+                        else if (budget != null) put("max_tokens",budget)
+                        else put("effort",effort)
+                    }
+                }
+            }
+        }
         return JsonObject(m)
     }
 
