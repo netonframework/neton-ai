@@ -23,3 +23,35 @@ internal suspend fun animate(
     }
     return latest
 }
+
+/** Called explicitly by a host. The host owns http and persists all three handle fields. */
+internal suspend fun animateFrames(
+    http: neton.http.client.HttpClient,
+    baseUrl: String,
+    key: String,
+    first: MediaOutput,
+    last: MediaOutput,
+    save: suspend (VideoHandle) -> Unit,
+): VideoJob {
+    val ai = AiClient.create {
+        provider(neton.ai.adapter.video.VideoProvider("clips", neton.ai.adapter.video.VideoProtocol.Vidu,
+            http, baseUrl, key))
+        routing { defaultModel = "clips:viduq2" }
+    }
+    try {
+        val id = AiModelId.parse("clips:viduq2")
+        val video = ai.videoModel(id)
+        val request = videoRequest(id) {
+            prompt = "Slow transition"
+            firstFrame(first.asSource())
+            lastFrame(last.asSource())
+            duration = 5
+        }
+        video.capabilities.validate(request)
+        val job = video.submit(request)
+        save(job.handle)
+        return video.await(job)
+    } finally {
+        ai.close()
+    }
+}

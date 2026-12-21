@@ -4,14 +4,14 @@ Official, optional AI integration for Neton. Source and sample history were extr
 from the framework; `neton.ai` packages and `com.netonstream:neton-ai` coordinates remain.
 AI versions no longer follow Framework versions and are not constrained by its BOM.
 
-The **0.2.0** development tree targets Framework **1.2.0-beta.1**, Kotlin **2.5.0**
+The **0.3.0** development tree targets Framework **1.2.0-beta.1**, Kotlin **2.5.0**
 and JVM 17 build tooling. Do not mix arbitrary Kotlin/Native compiler versions.
 Upgrading AI alone does not require a framework release.
 Legacy `1.0.0-beta26` AI artifacts remain untouched. The independent version is intentionally
 lower: declare it explicitly; remove legacy AI dependencies/BOM constraints rather than
 relying on Gradle's highest-version conflict resolution. No downgrade is automatic.
 
-Published dependency for existing consumers (does not include the 0.2.0 APIs below)
+Published dependency for existing consumers (does not include the 0.3.0 APIs below)
 
 ```kotlin
 implementation("com.netonstream:neton-ai:0.1.0")
@@ -36,7 +36,11 @@ Use `linuxX64` or `mingwX64` on those hosts. CI runs actual Native tests and lin
 sample on all three, plus a compiled four-target ABI baseline on macOS. Fixtures are
 deterministic protocol replays, not certification of live third-party services.
 
-## 0.2.0 media SDK (experimental, source checkout)
+## 0.3.0 media SDK (experimental, source checkout)
+
+See the [media provider matrix, migration and task recovery guide](docs/media-0.3.0.md).
+Recompile 0.2.0 consumers and retain the protocol field on new video handles.
+The following routes apply to the OpenAI-compatible adapter.
 
 The API takes inspiration from Vercel AI SDK [generateImage](https://github.com/vercel/ai/blob/main/packages/ai/src/generate-image/generate-image.ts)
 and [generateVideo](https://github.com/vercel/ai/blob/main/packages/ai/src/generate-video/generate-video.ts).
@@ -75,9 +79,9 @@ if (!job.status.terminal) saveForLater(job.handle)
   For URL-only responses use `outputs`. Treat signed HTTPS links as sensitive, untrusted
   and temporary. The SDK never downloads them or forwards credentials to them.
 - Each video submission requests one job. Use `submit` and persist the handle before waiting
-  when recovery matters. Resume with `video.poll(VideoHandle(modelId, savedId))`.
-  Reapply any request-specific headers when resuming. IDs accept 1–256 ASCII letters,
-  digits, underscores or hyphens. Retry a failed read using `VideoPollingException.latest`.
+  when recovery matters. Resume with `video.poll(VideoHandle(modelId, savedId, savedProtocol))`.
+  Compatible requests may reapply headers. Ordinary IDs accept 1–256 ASCII letters,
+  digits, underscores or hyphens. Google operation names use validated paths. Retry a failed read using `VideoPollingException.latest`.
   Do not blindly resubmit when the original POST outcome is unknown.
 - `await` checks every 5 seconds by default. Its 10-minute local timeout returns the
   last snapshot. Coroutine cancellation propagates without remote cancellation.

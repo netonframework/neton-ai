@@ -17,6 +17,9 @@ data class AiUsage(
     val completeness: UsageCompleteness = UsageCompleteness.UNKNOWN,
     /** 上游原始 usage（多步合计时丢弃）。 */
     val raw: JsonObject? = null,
+    val audioInputTokens: Long? = null,
+    val audioOutputTokens: Long? = null,
+    val imageTokens: Long? = null,
 ) {
     data class InputDetails(val noCacheTokens: Long? = null, val cacheReadTokens: Long? = null, val cacheWriteTokens: Long? = null)
     data class OutputDetails(val textTokens: Long? = null, val reasoningTokens: Long? = null)
@@ -42,6 +45,9 @@ data class AiUsage(
         ),
         completeness = maxOf(completeness, o.completeness, compareBy { it.rank }),
         raw = null,
+        audioInputTokens = add(audioInputTokens, o.audioInputTokens),
+        audioOutputTokens = add(audioOutputTokens, o.audioOutputTokens),
+        imageTokens = add(imageTokens, o.imageTokens),
     )
 
     companion object {

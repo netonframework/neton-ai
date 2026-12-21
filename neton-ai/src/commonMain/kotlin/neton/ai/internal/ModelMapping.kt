@@ -180,6 +180,7 @@ internal object ModelMapping {
             ),
             completeness = u.completeness,
             raw = u.raw?.json,
+            audioInputTokens = u.audioInputTokens, audioOutputTokens = u.audioOutputTokens, imageTokens = u.imageTokens,
         )
     }
 

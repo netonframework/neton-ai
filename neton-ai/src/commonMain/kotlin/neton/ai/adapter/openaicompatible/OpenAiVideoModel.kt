@@ -5,10 +5,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.json.*
 import neton.ai.*
-import neton.ai.internal.ModelMapping
-import neton.ai.protocol.ir.WireFormat
-import neton.ai.protocol.usage.RawUsage
-import neton.ai.protocol.usage.Usage
 import neton.ai.provider.GeneratedFile
 import neton.http.client.HttpClientBody
 import neton.http.client.HttpClientException
@@ -52,14 +48,44 @@ internal class OpenAiVideoModel(
     private val name: String,
     private val api: OpenAiHttp,
     override val supportsCancel: Boolean,
+    private val extension: Boolean,
 ) : AiVideoModel {
     override val model = AiModelId(api.provider, name)
 
-    override suspend fun submit(request: VideoRequest): VideoJob {
+    override val capabilities = neton.ai.adapter.video.VideoProtocol.OpenAI.capabilities.copy(cancel = supportsCancel, extend = extension)
+
+    override suspend fun remix(handle: VideoHandle, prompt: String, headers: Map<String,String>): VideoJob {
+        require(prompt.isNotBlank())
+        val body = HttpClientBody.Json(buildJsonObject { put("prompt", prompt) }.toString())
+        return decode(api.post(path(handle) + "/remix", body, headers, name).body)
+    }
+
+    override suspend fun extend(handle: VideoHandle, request: VideoRequest): VideoJob {
+        if (!extension) return super.extend(handle, request)
+        return send(request, path(handle) + "/extend")
+    }
+
+    override suspend fun submit(request: VideoRequest) = send(request, "/videos")
+
+    private suspend fun send(request: VideoRequest, endpoint: String): VideoJob {
         require(request.model == model)
+        capabilities.validate(request)
+        val field = request.images.field()
+        val files = mutableListOf<Pair<String,GeneratedFile>>()
+        request.image?.let { files += "input_reference" to it }
         val fields = buildJsonObject {
             request.providerOptions[api.provider]?.forEach { (key, value) ->
-                if (key != "input_reference") put(key, value)
+                if (key !in setOf("input_reference","keyframes","images","reference_images","image","image_tail")) put(key, value)
+            }
+            if (field != null) {
+                val sources = request.images.map { it.source }
+                when {
+                    sources.all { it is MediaSource.Bytes } -> sources.forEach { files += field to (it as MediaSource.Bytes).file }
+                    field == "input_reference" && sources.single() is MediaSource.FileId ->
+                        put("input_reference", (sources.single() as MediaSource.FileId).id)
+                    field == "input_reference" -> put(field, sources.single().imageValue())
+                    else -> throw IllegalArgumentException("multi-image multipart requires files")
+                }
             }
             put("model", name)
             put("prompt", request.prompt)
@@ -69,12 +95,12 @@ internal class OpenAiVideoModel(
             request.seed?.let { put("seed", it) }
             request.fps?.let { put("fps", it) }
         }
-        val body = mediaForm(fields, listOfNotNull(request.image?.let { "input_reference" to it }))
-        return decode(api.post("/videos", body, request.headers, name).body)
+        val body = mediaForm(fields, files)
+        return decode(api.post(endpoint, body, request.headers, name).body)
     }
 
     private fun path(handle: VideoHandle): String {
-        require(handle.model == model)
+        require(handle.model == model && handle.protocol == "openai")
         return "/videos/${handle.id}"
     }
 
@@ -111,8 +137,23 @@ internal class OpenAiVideoModel(
         if (!received || !ended) invalidMedia()
     }
 
-    private fun decode(body: String, expected: VideoHandle? = null): VideoJob {
-        val obj = api.json(body)
+    private fun decode(body: String, expected: VideoHandle? = null) =
+        OpenAiVideoWire.decode(model, api.json(body), expected)
+}
+
+/** Low-level passthrough for hosts which own the transport and persist the operation ID. */
+@neton.ai.ExperimentalNetonAiApi
+object OpenAiVideoWire {
+    fun request(url: String, headers: neton.core.http.HttpHeaders, body: HttpClientBody,
+                parentId: String? = null): neton.http.client.HttpClientRequest {
+        val endpoint = if (parentId == null) url else {
+            require(parentId.matches(Regex("[A-Za-z0-9_-]{1,256}")))
+            "$url/$parentId/remix"
+        }
+        return neton.http.client.HttpClientRequest(neton.http.client.HttpClientMethod.Post, endpoint, headers, body)
+    }
+
+    fun decode(model: AiModelId, obj: JsonObject, expected: VideoHandle? = null): VideoJob {
         val handle = try { VideoHandle(model, obj.string("id") ?: invalidMedia()) }
             catch (_: IllegalArgumentException) { invalidMedia() }
         if (expected != null && expected != handle) invalidMedia()
@@ -128,16 +169,11 @@ internal class OpenAiVideoModel(
         val progress = (obj["progress"] as? JsonPrimitive)?.intOrNull
         if (progress != null && progress !in 0..100) invalidMedia()
         val raw = obj["usage"] as? JsonObject
-        val tokens = ModelMapping.toUsage(raw?.let {
-            Usage(inputTokens = (it["input_tokens"] as? JsonPrimitive)?.longOrNull,
-                outputTokens = (it["output_tokens"] as? JsonPrimitive)?.longOrNull,
-                raw = RawUsage(WireFormat.OPENAI_CHAT, it))
-        })
         val seconds = (raw?.get("video_seconds") ?: if (done) obj["seconds"] else null) as? JsonPrimitive
         val duration = seconds?.doubleOrNull?.takeIf { it.isFinite() && it >= 0 }
         val url = if (done) obj.string("url") ?: obj.string("video_url") else null
         val code = (obj["error"] as? JsonObject)?.string("code")?.takeIf { Regex("[A-Za-z0-9_.-]{1,100}").matches(it) }
         return VideoJob(handle, status, progress, listOfNotNull(url?.let(::remoteUrl)),
-            MediaUsage(tokens, videos = if (done) 1 else null, videoSeconds = duration), code)
+            MediaUsage.reported(obj, duration, done), code, (obj["expires_at"] as? JsonPrimitive)?.longOrNull)
     }
 }
