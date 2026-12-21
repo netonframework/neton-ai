@@ -30,7 +30,8 @@ class OllamaProvider(
         ProtocolTextModel(id,modelId,WireFormat.OPENAI_CHAT,http,endpoint,ProviderProfiles.OLLAMA)
 }
 
-private fun ollamaRequest(body: JsonObject) = buildJsonObject {
+@neton.ai.ExperimentalNetonAiApi
+fun ollamaRequest(body: JsonObject) = buildJsonObject {
     put("model",body.getValue("model"))
     put("stream",body["stream"] ?: JsonPrimitive(false))
     for (k in listOf("tools","keep_alive","format","think")) body[k]?.let { put(k,it) }
@@ -86,7 +87,8 @@ private fun ollamaRequest(body: JsonObject) = buildJsonObject {
     }
 }
 
-private class OllamaFrames : ByteStreamDecoder {
+@neton.ai.ExperimentalNetonAiApi
+class OllamaFrames : ByteStreamDecoder {
     private val utf8 = Utf8StreamDecoder()
     private val pending = StringBuilder()
     private var index = 0

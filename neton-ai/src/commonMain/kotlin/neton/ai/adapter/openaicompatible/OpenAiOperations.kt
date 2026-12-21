@@ -12,12 +12,8 @@ internal class OpenAiOperations(private val api: OpenAiHttp, private val name: S
     private suspend fun send(path: String, headers: Map<String,String>, body: JsonObject): JsonObject {
         require(headers.keys.none { it.lowercase() in setOf("authorization","api-key","host","content-type") })
         val result = api.json(api.post(path,HttpClientBody.Json(body.toString()),headers,name).body)
-        if (result["error"] != null && result["error"] != JsonNull) invalid()
         return result
     }
-
-    private fun invalid(): Nothing = throw AiException(AiError.Unknown("invalid upstream operation response",null))
-    private fun JsonObject.required(key: String) = string(key)?.takeIf { it.isNotBlank() } ?: invalid()
 
     override suspend fun compact(request: CompactRequest): CompactResult {
         require(request.model == AiModelId(api.provider,name))
@@ -28,10 +24,7 @@ internal class OpenAiOperations(private val api: OpenAiHttp, private val name: S
             request.previousResponseId?.let { put("previous_response_id",it) }
             request.instructions?.let { put("instructions",it) }
         })
-        val output = result["output"] as? JsonArray ?: invalid()
-        if (output.isEmpty() || output.any { it !is JsonObject }) invalid()
-        val usage = (result["usage"] as? JsonObject)?.let(OpenAiResponsesCodec::decodeUsage)
-        return CompactResult(result.required("id"),output,ModelMapping.toUsage(usage),result)
+        return OperationWire.compact(result)
     }
 
     override suspend fun moderate(request: ModerationRequest): ModerationResult {
@@ -53,8 +46,27 @@ internal class OpenAiOperations(private val api: OpenAiHttp, private val name: S
             }
         }
         val result = send("/moderations",request.headers,body)
+        return OperationWire.moderation(result, if (textOnly) request.input.size else null)
+    }
+}
+
+@neton.ai.ExperimentalNetonAiApi
+object OperationWire {
+    private fun invalid(): Nothing = throw AiException(AiError.Unknown("invalid upstream operation response",null))
+    private fun JsonObject.required(key: String) = string(key)?.takeIf { it.isNotBlank() } ?: invalid()
+
+    fun compact(result: JsonObject): CompactResult {
+        if (result["error"] != null && result["error"] != JsonNull) invalid()
+        val output = result["output"] as? JsonArray ?: invalid()
+        if (output.isEmpty() || output.any { it !is JsonObject }) invalid()
+        val usage = (result["usage"] as? JsonObject)?.let(OpenAiResponsesCodec::decodeUsage)
+        return CompactResult(result.required("id"),output,ModelMapping.toUsage(usage),result)
+    }
+
+    fun moderation(result: JsonObject, textCount: Int?): ModerationResult {
+        if (result["error"] != null && result["error"] != JsonNull) invalid()
         val items = result["results"] as? JsonArray ?: invalid()
-        if (items.isEmpty() || (textOnly && items.size != request.input.size)) invalid()
+        if (items.isEmpty() || (textCount != null && items.size != textCount)) invalid()
         fun bool(v: JsonElement?) = (v as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull ?: invalid()
         val decisions = items.map { item ->
             val o = item as? JsonObject ?: invalid()

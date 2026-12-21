@@ -12,10 +12,12 @@ import neton.ai.provider.*
 import neton.http.client.HttpClient
 import neton.http.client.HttpClientBody
 
-internal enum class ImageProtocol { Google, DashScope, Doubao, MiniMax, SiliconFlow, Glm, Xai, Azure }
+@neton.ai.ExperimentalNetonAiApi
+enum class ImageProtocol { Google, DashScope, Doubao, MiniMax, SiliconFlow, Glm, Xai, Azure }
 
 /** Synchronous image families only. Do not retry an unacknowledged paid POST. */
-internal class NativeImageModel(
+@neton.ai.ExperimentalNetonAiApi
+class NativeImageModel(
     override val provider: String,
     override val modelId: String,
     private val client: HttpClient,
@@ -32,7 +34,7 @@ internal class NativeImageModel(
         else -> 1
     }
 
-    private fun path() = when (protocol) {
+    fun path() = when (protocol) {
         ImageProtocol.Google -> "/models/$modelId:" + if (imagen) "predict" else "generateContent"
         ImageProtocol.DashScope -> "/api/v1/services/aigc/multimodal-generation/generation"
         ImageProtocol.Doubao -> "/api/v3/images/generations"
@@ -42,7 +44,7 @@ internal class NativeImageModel(
         ImageProtocol.Azure -> AzureUpstream.path("/v1/images/generations",modelId,version)
     }
 
-    private fun encode(o: ImageOptions): JsonObject = buildJsonObject {
+    fun encode(o: ImageOptions): JsonObject = buildJsonObject {
         require(o.n in 1..maxImagesPerCall && o.mask == null)
         require(o.images.isEmpty() || supportsEditing)
         require(o.size == null || o.aspectRatio == null)
@@ -146,7 +148,7 @@ internal class NativeImageModel(
         return try { decode(r) } catch (_: IllegalArgumentException) { invalidMedia() }
     }
 
-    private fun decode(r: JsonObject): ImageResult {
+    fun decode(r: JsonObject): ImageResult {
         fun JsonObject.array(key: String) = (get(key) as? JsonArray).orEmpty()
         val out = mutableListOf<MediaOutput>()
         fun inline(data: String?, mime: String? = null) {

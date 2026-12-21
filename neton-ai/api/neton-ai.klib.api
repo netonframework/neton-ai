@@ -48,6 +48,23 @@ final enum class neton.ai.adapter.video/VideoProtocol : kotlin/Enum<neton.ai.ada
     final fun values(): kotlin/Array<neton.ai.adapter.video/VideoProtocol> // neton.ai.adapter.video/VideoProtocol.values|values#static(){}[0]
 }
 
+final enum class neton.ai.adapter/ImageProtocol : kotlin/Enum<neton.ai.adapter/ImageProtocol> { // neton.ai.adapter/ImageProtocol|null[0]
+    enum entry Azure // neton.ai.adapter/ImageProtocol.Azure|null[0]
+    enum entry DashScope // neton.ai.adapter/ImageProtocol.DashScope|null[0]
+    enum entry Doubao // neton.ai.adapter/ImageProtocol.Doubao|null[0]
+    enum entry Glm // neton.ai.adapter/ImageProtocol.Glm|null[0]
+    enum entry Google // neton.ai.adapter/ImageProtocol.Google|null[0]
+    enum entry MiniMax // neton.ai.adapter/ImageProtocol.MiniMax|null[0]
+    enum entry SiliconFlow // neton.ai.adapter/ImageProtocol.SiliconFlow|null[0]
+    enum entry Xai // neton.ai.adapter/ImageProtocol.Xai|null[0]
+
+    final val entries // neton.ai.adapter/ImageProtocol.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<neton.ai.adapter/ImageProtocol> // neton.ai.adapter/ImageProtocol.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): neton.ai.adapter/ImageProtocol // neton.ai.adapter/ImageProtocol.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<neton.ai.adapter/ImageProtocol> // neton.ai.adapter/ImageProtocol.values|values#static(){}[0]
+}
+
 final enum class neton.ai.adapter/Vendor : kotlin/Enum<neton.ai.adapter/Vendor> { // neton.ai.adapter/Vendor|null[0]
     enum entry DeepSeek // neton.ai.adapter/Vendor.DeepSeek|null[0]
     enum entry Doubao // neton.ai.adapter/Vendor.Doubao|null[0]
@@ -2654,6 +2671,32 @@ final class neton.ai.adapter/BedrockProvider : neton.ai.provider/AiProvider { //
         final fun <get-id>(): kotlin/String // neton.ai.adapter/BedrockProvider.id.<get-id>|<get-id>(){}[0]
 
     final fun languageModel(kotlin/String): neton.ai.model/AiLanguageModel // neton.ai.adapter/BedrockProvider.languageModel|languageModel(kotlin.String){}[0]
+}
+
+final class neton.ai.adapter/NativeImageModel : neton.ai.provider/AiImageModel { // neton.ai.adapter/NativeImageModel|null[0]
+    constructor <init>(kotlin/String, kotlin/String, neton.http.client/HttpClient, kotlin/String, neton.ai.adapter/ImageProtocol, kotlin/String? = ..., kotlin.coroutines/SuspendFunction0<kotlin.collections/Map<kotlin/String, kotlin/String>>) // neton.ai.adapter/NativeImageModel.<init>|<init>(kotlin.String;kotlin.String;neton.http.client.HttpClient;kotlin.String;neton.ai.adapter.ImageProtocol;kotlin.String?;kotlin.coroutines.SuspendFunction0<kotlin.collections.Map<kotlin.String,kotlin.String>>){}[0]
+
+    final val maxImagesPerCall // neton.ai.adapter/NativeImageModel.maxImagesPerCall|{}maxImagesPerCall[0]
+        final fun <get-maxImagesPerCall>(): kotlin/Int // neton.ai.adapter/NativeImageModel.maxImagesPerCall.<get-maxImagesPerCall>|<get-maxImagesPerCall>(){}[0]
+    final val modelId // neton.ai.adapter/NativeImageModel.modelId|{}modelId[0]
+        final fun <get-modelId>(): kotlin/String // neton.ai.adapter/NativeImageModel.modelId.<get-modelId>|<get-modelId>(){}[0]
+    final val provider // neton.ai.adapter/NativeImageModel.provider|{}provider[0]
+        final fun <get-provider>(): kotlin/String // neton.ai.adapter/NativeImageModel.provider.<get-provider>|<get-provider>(){}[0]
+    final val supportsEditing // neton.ai.adapter/NativeImageModel.supportsEditing|{}supportsEditing[0]
+        final fun <get-supportsEditing>(): kotlin/Boolean // neton.ai.adapter/NativeImageModel.supportsEditing.<get-supportsEditing>|<get-supportsEditing>(){}[0]
+
+    final fun decode(kotlinx.serialization.json/JsonObject): neton.ai.provider/ImageResult // neton.ai.adapter/NativeImageModel.decode|decode(kotlinx.serialization.json.JsonObject){}[0]
+    final fun encode(neton.ai.provider/ImageOptions): kotlinx.serialization.json/JsonObject // neton.ai.adapter/NativeImageModel.encode|encode(neton.ai.provider.ImageOptions){}[0]
+    final fun path(): kotlin/String // neton.ai.adapter/NativeImageModel.path|path(){}[0]
+    final suspend fun generate(neton.ai.provider/ImageOptions): neton.ai.provider/ImageResult // neton.ai.adapter/NativeImageModel.generate|generate(neton.ai.provider.ImageOptions){}[0]
+}
+
+final class neton.ai.adapter/OllamaFrames : neton.ai.protocol.transport/ByteStreamDecoder { // neton.ai.adapter/OllamaFrames|null[0]
+    constructor <init>() // neton.ai.adapter/OllamaFrames.<init>|<init>(){}[0]
+
+    final fun feed(kotlin/ByteArray): kotlin/String // neton.ai.adapter/OllamaFrames.feed|feed(kotlin.ByteArray){}[0]
+    final fun finish(): kotlin/String // neton.ai.adapter/OllamaFrames.finish|finish(){}[0]
+    final fun response(kotlinx.serialization.json/JsonObject, kotlin/Boolean): kotlinx.serialization.json/JsonObject // neton.ai.adapter/OllamaFrames.response|response(kotlinx.serialization.json.JsonObject;kotlin.Boolean){}[0]
 }
 
 final class neton.ai.adapter/OllamaProvider : neton.ai.provider/AiProvider { // neton.ai.adapter/OllamaProvider|null[0]
@@ -5637,6 +5680,11 @@ final object neton.ai.adapter.openaicompatible/OpenAiVideoWire { // neton.ai.ada
     final fun request(kotlin/String, neton.core.http/HttpHeaders, neton.http.client/HttpClientBody, kotlin/String? = ...): neton.http.client/HttpClientRequest // neton.ai.adapter.openaicompatible/OpenAiVideoWire.request|request(kotlin.String;neton.core.http.HttpHeaders;neton.http.client.HttpClientBody;kotlin.String?){}[0]
 }
 
+final object neton.ai.adapter.openaicompatible/OperationWire { // neton.ai.adapter.openaicompatible/OperationWire|null[0]
+    final fun compact(kotlinx.serialization.json/JsonObject): neton.ai/CompactResult // neton.ai.adapter.openaicompatible/OperationWire.compact|compact(kotlinx.serialization.json.JsonObject){}[0]
+    final fun moderation(kotlinx.serialization.json/JsonObject, kotlin/Int?): neton.ai/ModerationResult // neton.ai.adapter.openaicompatible/OperationWire.moderation|moderation(kotlinx.serialization.json.JsonObject;kotlin.Int?){}[0]
+}
+
 final object neton.ai.model/AiMiddlewares { // neton.ai.model/AiMiddlewares|null[0]
     final fun defaultInstructions(kotlin/String): neton.ai.model/AiModelMiddleware // neton.ai.model/AiMiddlewares.defaultInstructions|defaultInstructions(kotlin.String){}[0]
     final fun defaultSettings(neton.ai.protocol.ir/CallOptions): neton.ai.model/AiModelMiddleware // neton.ai.model/AiMiddlewares.defaultSettings|defaultSettings(neton.ai.protocol.ir.CallOptions){}[0]
@@ -6007,6 +6055,7 @@ final fun (neton.ai/AiError).neton.ai/isFallbackEligible(): kotlin/Boolean // ne
 final fun (neton.ai/ImageRequest).neton.ai/withSources(kotlin.collections/List<neton.ai/MediaSource>, neton.ai/MediaSource? = ...): neton.ai/ImageRequest // neton.ai/withSources|withSources@neton.ai.ImageRequest(kotlin.collections.List<neton.ai.MediaSource>;neton.ai.MediaSource?){}[0]
 final fun (neton.ai/MediaOutput).neton.ai/asSource(): neton.ai/MediaSource // neton.ai/asSource|asSource@neton.ai.MediaOutput(){}[0]
 final fun (neton.core/Neton.LaunchBuilder).neton.ai/ai(kotlin/Function1<neton.ai/AiConfig, kotlin/Unit>) // neton.ai/ai|ai@neton.core.Neton.LaunchBuilder(kotlin.Function1<neton.ai.AiConfig,kotlin.Unit>){}[0]
+final fun neton.ai.adapter/ollamaRequest(kotlinx.serialization.json/JsonObject): kotlinx.serialization.json/JsonObject // neton.ai.adapter/ollamaRequest|ollamaRequest(kotlinx.serialization.json.JsonObject){}[0]
 final fun neton.ai.model/responseAsEvents(neton.ai.protocol.ir/ChatResponse): kotlinx.coroutines.flow/Flow<neton.ai.protocol.ir/StreamEvent> // neton.ai.model/responseAsEvents|responseAsEvents(neton.ai.protocol.ir.ChatResponse){}[0]
 final fun neton.ai/aiRequest(kotlin/Function1<neton.ai/AiRequestBuilder, kotlin/Unit>): neton.ai/AiRequest // neton.ai/aiRequest|aiRequest(kotlin.Function1<neton.ai.AiRequestBuilder,kotlin.Unit>){}[0]
 final fun neton.ai/cosineSimilarity(kotlin/FloatArray, kotlin/FloatArray): kotlin/Double // neton.ai/cosineSimilarity|cosineSimilarity(kotlin.FloatArray;kotlin.FloatArray){}[0]
