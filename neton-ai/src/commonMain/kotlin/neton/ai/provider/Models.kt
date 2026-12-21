@@ -33,6 +33,7 @@ class EmbedResult(val embeddings: List<FloatArray>, val usage: AiUsage, val warn
 interface AiImageModel {
     val provider: String
     val modelId: String
+    val supportsEditing: Boolean get() = false
     val maxImagesPerCall: Int get() = 1
     suspend fun generate(options: ImageOptions): ImageResult
 }
@@ -48,14 +49,25 @@ data class ImageOptions(
     val seed: Long? = null,
     val providerOptions: Map<String, JsonObject> = emptyMap(),
     val headers: Map<String, String> = emptyMap(),
-)
+    val images: List<GeneratedFile> = emptyList(),
+    val mask: GeneratedFile? = null,
+    val quality: String? = null,
+    val outputFormat: String? = null,
+) {
+    override fun toString() = "ImageOptions(n=$n)"
+}
 
 /** [images] 为原始字节；[mediaType] 是厂商声明或嗅探出的类型。 */
 @neton.ai.ExperimentalNetonAiApi
 class GeneratedFile(val bytes: ByteArray, val mediaType: String)
 
 @neton.ai.ExperimentalNetonAiApi
-class ImageResult(val images: List<GeneratedFile>, val usage: AiUsage = AiUsage.UNKNOWN, val warnings: List<AiWarning> = emptyList())
+class ImageResult(
+    val images: List<GeneratedFile>,
+    val usage: AiUsage = AiUsage.UNKNOWN,
+    val warnings: List<AiWarning> = emptyList(),
+    val outputs: List<neton.ai.MediaOutput> = images.map { neton.ai.MediaOutput.File(it) },
+)
 
 /** 语音合成模型。 */
 @neton.ai.ExperimentalNetonAiApi

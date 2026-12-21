@@ -45,6 +45,7 @@ internal object AiClientFactory {
                         organization = eff.organization, defaultHeaders = eff.defaultHeaders,
                         logSink = config.logSink, debug = config.debug,
                         streamUsage = spec.streamUsage,
+                        videoCancellation = spec.videoCancellation == true,
                         profile = spec.profile?.let { neton.ai.protocol.profile.ProviderProfiles.byName(it) },
                         api = if (spec.api == "responses") neton.ai.adapter.openaicompatible.OpenAiApi.Responses else neton.ai.adapter.openaicompatible.OpenAiApi.Chat,
                     )

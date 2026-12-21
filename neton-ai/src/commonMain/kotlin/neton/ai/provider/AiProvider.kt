@@ -11,6 +11,7 @@ interface AiProvider {
     fun languageModel(modelId: String): AiLanguageModel?
     fun embeddingModel(modelId: String): AiEmbeddingModel? = null
     fun imageModel(modelId: String): AiImageModel? = null
+    fun videoModel(modelId: String): neton.ai.AiVideoModel? = null
     fun speechModel(modelId: String): AiSpeechModel? = null
     fun transcriptionModel(modelId: String): AiTranscriptionModel? = null
     fun rerankingModel(modelId: String): AiRerankingModel? = null

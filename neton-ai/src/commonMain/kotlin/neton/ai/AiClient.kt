@@ -36,6 +36,16 @@ interface AiClient {
     /** 嵌入（自动按模型的单次上限切分、并发调用、逐批重试）。 */
     suspend fun embed(request: EmbeddingRequest): EmbeddingResult
 
+    /** Adapter capabilities, not a remote model catalog. */
+    fun imageModel(model: AiModelId): neton.ai.provider.AiImageModel = throw UnsupportedOperationException("image unavailable")
+    fun videoModel(model: AiModelId): AiVideoModel = throw UnsupportedOperationException("video unavailable")
+
+    suspend fun generateVideo(request: VideoRequest, pollIntervalMillis: Long = 5000, timeoutMillis: Long = 600000): VideoJob {
+        require(pollIntervalMillis > 0 && timeoutMillis > 0)
+        val video = videoModel(request.model)
+        return video.await(video.submit(request), pollIntervalMillis, timeoutMillis, request.headers)
+    }
+
     suspend fun generateImage(request: ImageRequest): ImageGenerationResult
     suspend fun generateSpeech(model: AiModelId, options: SpeechOptions, maxRetries: Int = 2): SpeechResult
     suspend fun transcribe(model: AiModelId, options: TranscriptionOptions, maxRetries: Int = 2): TranscriptionResult
@@ -95,12 +105,26 @@ data class ImageRequest(
     val seed: Long? = null,
     /** 单次调用最多几张；null 用模型的上限。超过时按批并发调用。 */
     val maxImagesPerCall: Int? = null,
-    val maxRetries: Int = 2,
+    /** Paid submissions are not retried unless explicitly requested. */
+    val maxRetries: Int = 0,
     val providerOptions: Map<String, JsonObject> = emptyMap(),
     val headers: Map<String, String> = emptyMap(),
-)
+    val images: List<GeneratedFile> = emptyList(),
+    val mask: GeneratedFile? = null,
+    val quality: String? = null,
+    val outputFormat: String? = null,
+    val maxParallelCalls: Int = 4,
+) {
+    override fun toString() = "ImageRequest(model=$model, n=$n)"
+}
 
 @neton.ai.ExperimentalNetonAiApi
-class ImageGenerationResult(val images: List<GeneratedFile>, val usage: AiUsage, val warnings: List<AiWarning>) {
-    val image: GeneratedFile get() = images.first()
+class ImageGenerationResult(
+    val images: List<GeneratedFile>,
+    val usage: AiUsage,
+    val warnings: List<AiWarning>,
+    val outputs: List<MediaOutput> = images.map { MediaOutput.File(it) },
+) {
+    val mediaUsage: MediaUsage get() = MediaUsage(usage, images = outputs.size)
+    val image: GeneratedFile get() = images.firstOrNull() ?: error("URL-only response: use outputs")
 }

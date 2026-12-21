@@ -11,6 +11,7 @@ import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
+import neton.ai.MediaOutput
 import neton.ai.AiError
 import neton.ai.AiException
 import neton.ai.AiUsage
@@ -37,10 +38,22 @@ internal class OpenAiHttp(
     private val baseUrl: String,
     private val headers: () -> Map<String, String>,
 ) {
-    suspend fun post(path: String, body: HttpClientBody, extraHeaders: Map<String, String>, modelId: String): HttpClientResponse {
+    suspend fun post(path: String, body: HttpClientBody, extraHeaders: Map<String, String>, modelId: String): HttpClientResponse =
+        request(HttpClientMethod.Post, path, body, extraHeaders, modelId)
+
+    suspend fun get(path: String, extraHeaders: Map<String, String>, modelId: String): HttpClientResponse =
+        request(HttpClientMethod.Get, path, null, extraHeaders, modelId)
+
+    fun content(path: String, extraHeaders: Map<String, String>) = http.stream(HttpClientRequest(
+        method = HttpClientMethod.Get, url = baseUrl.trimEnd('/') + path,
+        headers = HttpHeaders.from(headers() + extraHeaders),
+    ))
+
+    private suspend fun request(method: HttpClientMethod, path: String, body: HttpClientBody?,
+                                extraHeaders: Map<String, String>, modelId: String): HttpClientResponse {
         val resp = try {
             http.request(HttpClientRequest(
-                method = HttpClientMethod.Post,
+                method = method,
                 url = baseUrl.trimEnd('/') + path,
                 headers = HttpHeaders.from(headers() + extraHeaders),
                 body = body,
@@ -129,26 +142,43 @@ internal class OpenAiImageModel(override val modelId: String, private val api: O
     override val provider: String get() = api.provider
     override val maxImagesPerCall: Int get() = if (modelId.startsWith("dall-e-3")) 1 else 10
 
-    @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
+    override val supportsEditing: Boolean get() = !modelId.startsWith("dall-e-3")
+
     override suspend fun generate(options: ImageOptions): ImageResult {
-        val body = buildJsonObject {
+        val editing = options.images.isNotEmpty()
+        require(options.n in 1..maxImagesPerCall && (!editing || supportsEditing))
+        require(options.mask == null || (editing && options.mask.mediaType == "image/png"))
+        val fields = buildJsonObject {
+            options.providerOptions[provider]?.forEach { (k, v) ->
+                if (k !in setOf("model", "prompt", "n", "image", "mask")) put(k, v)
+            }
             put("model", modelId)
             put("prompt", options.prompt)
             put("n", options.n)
             options.size?.let { put("size", it) }
-            // gpt-image 系列总是返回 b64_json；dall-e 需要显式要求
-            if (!modelId.startsWith("gpt-image")) put("response_format", "b64_json")
-            options.providerOptions[provider]?.forEach { (k, v) -> if (k !in setOf("model", "prompt", "n")) put(k, v) }
+            options.aspectRatio?.let { put("aspect_ratio", it) }
+            options.seed?.let { put("seed", it) }
+            options.quality?.let { put("quality", it) }
+            options.outputFormat?.let { put("output_format", it) }
+            if (!modelId.startsWith("gpt-image") && options.providerOptions[provider]?.containsKey("response_format") != true) put("response_format", "b64_json")
         }
-        val resp = api.post("/images/generations", HttpClientBody.Json(body.toString()), options.headers, modelId)
-        val o = api.json(resp.body)
-        val images = (o["data"] as? JsonArray).orEmpty().mapNotNull { d ->
-            ((d as? JsonObject)?.get("b64_json") as? JsonPrimitive)?.contentOrNull?.let {
-                GeneratedFile(kotlin.io.encoding.Base64.decode(it), sniffImage(it))
-            }
+        val files = options.images.map { (if (options.images.size > 1) "image[]" else "image") to it } +
+            listOfNotNull(options.mask?.let { "mask" to it })
+        val endpoint = if (editing) Endpoint.IMAGES_EDITS else Endpoint.IMAGES_GENERATIONS
+        val path = if (editing) "/images/edits" else "/images/generations"
+        val body = if (editing) mediaForm(fields, files) else HttpClientBody.Json(fields.toString())
+        val resp = api.post(path, body, options.headers, modelId)
+        val outputs = (api.json(resp.body)["data"] as? JsonArray).orEmpty().map { entry ->
+            val item = entry as? JsonObject ?: invalidMedia()
+            val encoded = item.string("b64_json")
+            if (encoded != null) {
+                val bytes = try { kotlin.io.encoding.Base64.decode(encoded) } catch (_: IllegalArgumentException) { invalidMedia() }
+                if (bytes.isEmpty()) invalidMedia()
+                MediaOutput.File(GeneratedFile(bytes, sniffImage(encoded)))
+            } else remoteUrl(item.string("url") ?: invalidMedia())
         }
-        val usage = EndpointUsageExtractor.extract(Endpoint.IMAGES_GENERATIONS, null, resp.body).tokens
-        return ImageResult(images, ModelMapping.toUsage(usage))
+        val usage = EndpointUsageExtractor.extract(endpoint, null, resp.body).tokens
+        return ImageResult(outputs.filterIsInstance<MediaOutput.File>().map { it.file }, ModelMapping.toUsage(usage), outputs = outputs)
     }
 
     private fun sniffImage(b64: String): String = when {

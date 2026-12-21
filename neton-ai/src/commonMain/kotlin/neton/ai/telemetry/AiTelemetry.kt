@@ -34,7 +34,7 @@ data class AiTelemetrySettings(
 /** 被观测的操作。 */
 @neton.ai.ExperimentalNetonAiApi
 enum class AiOperation(val id: String) {
-    Generate("generate"), Stream("stream"), Embed("embed"), Image("image"),
+    Generate("generate"), Stream("stream"), Embed("embed"), Image("image"), Video("video"),
     Speech("speech"), Transcribe("transcribe"), Rerank("rerank"),
 }
 

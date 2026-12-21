@@ -228,6 +228,7 @@ final enum class neton.ai.telemetry/AiOperation : kotlin/Enum<neton.ai.telemetry
     enum entry Speech // neton.ai.telemetry/AiOperation.Speech|null[0]
     enum entry Stream // neton.ai.telemetry/AiOperation.Stream|null[0]
     enum entry Transcribe // neton.ai.telemetry/AiOperation.Transcribe|null[0]
+    enum entry Video // neton.ai.telemetry/AiOperation.Video|null[0]
 
     final val entries // neton.ai.telemetry/AiOperation.entries|#static{}entries[0]
         final fun <get-entries>(): kotlin.enums/EnumEntries<neton.ai.telemetry/AiOperation> // neton.ai.telemetry/AiOperation.entries.<get-entries>|<get-entries>#static(){}[0]
@@ -317,6 +318,22 @@ final enum class neton.ai/AiRole : kotlin/Enum<neton.ai/AiRole> { // neton.ai/Ai
 
     final fun valueOf(kotlin/String): neton.ai/AiRole // neton.ai/AiRole.valueOf|valueOf#static(kotlin.String){}[0]
     final fun values(): kotlin/Array<neton.ai/AiRole> // neton.ai/AiRole.values|values#static(){}[0]
+}
+
+final enum class neton.ai/VideoStatus : kotlin/Enum<neton.ai/VideoStatus> { // neton.ai/VideoStatus|null[0]
+    enum entry Cancelled // neton.ai/VideoStatus.Cancelled|null[0]
+    enum entry Failed // neton.ai/VideoStatus.Failed|null[0]
+    enum entry Queued // neton.ai/VideoStatus.Queued|null[0]
+    enum entry Running // neton.ai/VideoStatus.Running|null[0]
+    enum entry Succeeded // neton.ai/VideoStatus.Succeeded|null[0]
+
+    final val entries // neton.ai/VideoStatus.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<neton.ai/VideoStatus> // neton.ai/VideoStatus.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val terminal // neton.ai/VideoStatus.terminal|{}terminal[0]
+        final fun <get-terminal>(): kotlin/Boolean // neton.ai/VideoStatus.terminal.<get-terminal>|<get-terminal>(){}[0]
+
+    final fun valueOf(kotlin/String): neton.ai/VideoStatus // neton.ai/VideoStatus.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<neton.ai/VideoStatus> // neton.ai/VideoStatus.values|values#static(){}[0]
 }
 
 abstract fun interface neton.ai.protocol.convert/MediaResolver { // neton.ai.protocol.convert/MediaResolver|null[0]
@@ -443,6 +460,8 @@ abstract interface neton.ai.provider/AiImageModel { // neton.ai.provider/AiImage
         abstract fun <get-provider>(): kotlin/String // neton.ai.provider/AiImageModel.provider.<get-provider>|<get-provider>(){}[0]
     open val maxImagesPerCall // neton.ai.provider/AiImageModel.maxImagesPerCall|{}maxImagesPerCall[0]
         open fun <get-maxImagesPerCall>(): kotlin/Int // neton.ai.provider/AiImageModel.maxImagesPerCall.<get-maxImagesPerCall>|<get-maxImagesPerCall>(){}[0]
+    open val supportsEditing // neton.ai.provider/AiImageModel.supportsEditing|{}supportsEditing[0]
+        open fun <get-supportsEditing>(): kotlin/Boolean // neton.ai.provider/AiImageModel.supportsEditing.<get-supportsEditing>|<get-supportsEditing>(){}[0]
 
     abstract suspend fun generate(neton.ai.provider/ImageOptions): neton.ai.provider/ImageResult // neton.ai.provider/AiImageModel.generate|generate(neton.ai.provider.ImageOptions){}[0]
 }
@@ -457,6 +476,7 @@ abstract interface neton.ai.provider/AiProvider { // neton.ai.provider/AiProvide
     open fun rerankingModel(kotlin/String): neton.ai.provider/AiRerankingModel? // neton.ai.provider/AiProvider.rerankingModel|rerankingModel(kotlin.String){}[0]
     open fun speechModel(kotlin/String): neton.ai.provider/AiSpeechModel? // neton.ai.provider/AiProvider.speechModel|speechModel(kotlin.String){}[0]
     open fun transcriptionModel(kotlin/String): neton.ai.provider/AiTranscriptionModel? // neton.ai.provider/AiProvider.transcriptionModel|transcriptionModel(kotlin.String){}[0]
+    open fun videoModel(kotlin/String): neton.ai/AiVideoModel? // neton.ai.provider/AiProvider.videoModel|videoModel(kotlin.String){}[0]
 }
 
 abstract interface neton.ai.provider/AiRerankingModel { // neton.ai.provider/AiRerankingModel|null[0]
@@ -521,12 +541,28 @@ abstract interface neton.ai/AiClient { // neton.ai/AiClient|null[0]
     abstract suspend fun generateSpeech(neton.ai/AiModelId, neton.ai.provider/SpeechOptions, kotlin/Int = ...): neton.ai.provider/SpeechResult // neton.ai/AiClient.generateSpeech|generateSpeech(neton.ai.AiModelId;neton.ai.provider.SpeechOptions;kotlin.Int){}[0]
     abstract suspend fun rerank(neton.ai/AiModelId, kotlin/String, kotlin.collections/List<kotlin/String>, kotlin/Int? = ..., kotlin/Int = ...): neton.ai.provider/RerankResult // neton.ai/AiClient.rerank|rerank(neton.ai.AiModelId;kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.Int?;kotlin.Int){}[0]
     abstract suspend fun transcribe(neton.ai/AiModelId, neton.ai.provider/TranscriptionOptions, kotlin/Int = ...): neton.ai.provider/TranscriptionResult // neton.ai/AiClient.transcribe|transcribe(neton.ai.AiModelId;neton.ai.provider.TranscriptionOptions;kotlin.Int){}[0]
+    open fun imageModel(neton.ai/AiModelId): neton.ai.provider/AiImageModel // neton.ai/AiClient.imageModel|imageModel(neton.ai.AiModelId){}[0]
     open fun stream(kotlin/Function1<neton.ai/AiRequestBuilder, kotlin/Unit>): kotlinx.coroutines.flow/Flow<neton.ai/AiStreamPart> // neton.ai/AiClient.stream|stream(kotlin.Function1<neton.ai.AiRequestBuilder,kotlin.Unit>){}[0]
+    open fun videoModel(neton.ai/AiModelId): neton.ai/AiVideoModel // neton.ai/AiClient.videoModel|videoModel(neton.ai.AiModelId){}[0]
     open suspend fun generate(kotlin/Function1<neton.ai/AiRequestBuilder, kotlin/Unit>): neton.ai/AiResult // neton.ai/AiClient.generate|generate(kotlin.Function1<neton.ai.AiRequestBuilder,kotlin.Unit>){}[0]
+    open suspend fun generateVideo(neton.ai/VideoRequest, kotlin/Long = ..., kotlin/Long = ...): neton.ai/VideoJob // neton.ai/AiClient.generateVideo|generateVideo(neton.ai.VideoRequest;kotlin.Long;kotlin.Long){}[0]
 
     final object Companion { // neton.ai/AiClient.Companion|null[0]
         final fun create(kotlin/Function1<neton.ai/AiConfig, kotlin/Unit>): neton.ai/AiClient // neton.ai/AiClient.Companion.create|create(kotlin.Function1<neton.ai.AiConfig,kotlin.Unit>){}[0]
     }
+}
+
+abstract interface neton.ai/AiVideoModel { // neton.ai/AiVideoModel|null[0]
+    abstract val model // neton.ai/AiVideoModel.model|{}model[0]
+        abstract fun <get-model>(): neton.ai/AiModelId // neton.ai/AiVideoModel.model.<get-model>|<get-model>(){}[0]
+    open val supportsCancel // neton.ai/AiVideoModel.supportsCancel|{}supportsCancel[0]
+        open fun <get-supportsCancel>(): kotlin/Boolean // neton.ai/AiVideoModel.supportsCancel.<get-supportsCancel>|<get-supportsCancel>(){}[0]
+
+    abstract suspend fun poll(neton.ai/VideoHandle, kotlin.collections/Map<kotlin/String, kotlin/String> = ...): neton.ai/VideoJob // neton.ai/AiVideoModel.poll|poll(neton.ai.VideoHandle;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    abstract suspend fun submit(neton.ai/VideoRequest): neton.ai/VideoJob // neton.ai/AiVideoModel.submit|submit(neton.ai.VideoRequest){}[0]
+    open fun content(neton.ai/VideoHandle, kotlin.collections/Map<kotlin/String, kotlin/String> = ...): kotlinx.coroutines.flow/Flow<kotlin/ByteArray> // neton.ai/AiVideoModel.content|content(neton.ai.VideoHandle;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    open suspend fun await(neton.ai/VideoJob, kotlin/Long = ..., kotlin/Long = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...): neton.ai/VideoJob // neton.ai/AiVideoModel.await|await(neton.ai.VideoJob;kotlin.Long;kotlin.Long;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    open suspend fun cancel(neton.ai/VideoHandle, kotlin.collections/Map<kotlin/String, kotlin/String> = ...): neton.ai/VideoJob // neton.ai/AiVideoModel.cancel|cancel(neton.ai.VideoHandle;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
 }
 
 sealed interface <#A: out kotlin/Any?> neton.ai/AiOutputResult { // neton.ai/AiOutputResult|null[0]
@@ -2256,6 +2292,24 @@ sealed interface neton.ai/AiToolOutput { // neton.ai/AiToolOutput|null[0]
     }
 }
 
+sealed interface neton.ai/MediaOutput { // neton.ai/MediaOutput|null[0]
+    final class File : neton.ai/MediaOutput { // neton.ai/MediaOutput.File|null[0]
+        constructor <init>(neton.ai.provider/GeneratedFile) // neton.ai/MediaOutput.File.<init>|<init>(neton.ai.provider.GeneratedFile){}[0]
+
+        final val file // neton.ai/MediaOutput.File.file|{}file[0]
+            final fun <get-file>(): neton.ai.provider/GeneratedFile // neton.ai/MediaOutput.File.file.<get-file>|<get-file>(){}[0]
+    }
+
+    final class Url : neton.ai/MediaOutput { // neton.ai/MediaOutput.Url|null[0]
+        constructor <init>(kotlin/String) // neton.ai/MediaOutput.Url.<init>|<init>(kotlin.String){}[0]
+
+        final val url // neton.ai/MediaOutput.Url.url|{}url[0]
+            final fun <get-url>(): kotlin/String // neton.ai/MediaOutput.Url.url.<get-url>|<get-url>(){}[0]
+
+        final fun toString(): kotlin/String // neton.ai/MediaOutput.Url.toString|toString(){}[0]
+    }
+}
+
 sealed interface neton.ai/ToolChoice { // neton.ai/ToolChoice|null[0]
     final class Named : neton.ai/ToolChoice { // neton.ai/ToolChoice.Named|null[0]
         constructor <init>(kotlin/String) // neton.ai/ToolChoice.Named.<init>|<init>(kotlin.String){}[0]
@@ -2333,7 +2387,7 @@ final class neton.ai.adapter.gemini/GeminiProvider : neton.ai.provider/AiProvide
 }
 
 final class neton.ai.adapter.openaicompatible/OpenAiCompatibleProvider : neton.ai.provider/AiProvider { // neton.ai.adapter.openaicompatible/OpenAiCompatibleProvider|null[0]
-    constructor <init>(kotlin/String, neton.http.client/HttpClient, kotlin/String, kotlin/String, kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin/Function1<kotlin/String, kotlin/Unit>? = ..., kotlin/Boolean = ..., kotlin/Boolean? = ..., neton.ai.protocol.profile/ProviderProfile? = ..., neton.ai.adapter.openaicompatible/OpenAiApi = ...) // neton.ai.adapter.openaicompatible/OpenAiCompatibleProvider.<init>|<init>(kotlin.String;neton.http.client.HttpClient;kotlin.String;kotlin.String;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.Function1<kotlin.String,kotlin.Unit>?;kotlin.Boolean;kotlin.Boolean?;neton.ai.protocol.profile.ProviderProfile?;neton.ai.adapter.openaicompatible.OpenAiApi){}[0]
+    constructor <init>(kotlin/String, neton.http.client/HttpClient, kotlin/String, kotlin/String, kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin/Function1<kotlin/String, kotlin/Unit>? = ..., kotlin/Boolean = ..., kotlin/Boolean? = ..., neton.ai.protocol.profile/ProviderProfile? = ..., neton.ai.adapter.openaicompatible/OpenAiApi = ..., kotlin/Boolean = ...) // neton.ai.adapter.openaicompatible/OpenAiCompatibleProvider.<init>|<init>(kotlin.String;neton.http.client.HttpClient;kotlin.String;kotlin.String;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.Function1<kotlin.String,kotlin.Unit>?;kotlin.Boolean;kotlin.Boolean?;neton.ai.protocol.profile.ProviderProfile?;neton.ai.adapter.openaicompatible.OpenAiApi;kotlin.Boolean){}[0]
 
     final val id // neton.ai.adapter.openaicompatible/OpenAiCompatibleProvider.id|{}id[0]
         final fun <get-id>(): kotlin/String // neton.ai.adapter.openaicompatible/OpenAiCompatibleProvider.id.<get-id>|<get-id>(){}[0]
@@ -2344,6 +2398,7 @@ final class neton.ai.adapter.openaicompatible/OpenAiCompatibleProvider : neton.a
     final fun rerankingModel(kotlin/String): neton.ai.provider/AiRerankingModel // neton.ai.adapter.openaicompatible/OpenAiCompatibleProvider.rerankingModel|rerankingModel(kotlin.String){}[0]
     final fun speechModel(kotlin/String): neton.ai.provider/AiSpeechModel // neton.ai.adapter.openaicompatible/OpenAiCompatibleProvider.speechModel|speechModel(kotlin.String){}[0]
     final fun transcriptionModel(kotlin/String): neton.ai.provider/AiTranscriptionModel // neton.ai.adapter.openaicompatible/OpenAiCompatibleProvider.transcriptionModel|transcriptionModel(kotlin.String){}[0]
+    final fun videoModel(kotlin/String): neton.ai/AiVideoModel // neton.ai.adapter.openaicompatible/OpenAiCompatibleProvider.videoModel|videoModel(kotlin.String){}[0]
 }
 
 final class neton.ai.config/AnthropicSpec : neton.ai.config/ProviderSpec { // neton.ai.config/AnthropicSpec|null[0]
@@ -2422,6 +2477,9 @@ final class neton.ai.config/OpenAiCompatibleSpec : neton.ai.config/ProviderSpec 
     final var timeoutMillis // neton.ai.config/OpenAiCompatibleSpec.timeoutMillis|{}timeoutMillis[0]
         final fun <get-timeoutMillis>(): kotlin/Long? // neton.ai.config/OpenAiCompatibleSpec.timeoutMillis.<get-timeoutMillis>|<get-timeoutMillis>(){}[0]
         final fun <set-timeoutMillis>(kotlin/Long?) // neton.ai.config/OpenAiCompatibleSpec.timeoutMillis.<set-timeoutMillis>|<set-timeoutMillis>(kotlin.Long?){}[0]
+    final var videoCancellation // neton.ai.config/OpenAiCompatibleSpec.videoCancellation|{}videoCancellation[0]
+        final fun <get-videoCancellation>(): kotlin/Boolean? // neton.ai.config/OpenAiCompatibleSpec.videoCancellation.<get-videoCancellation>|<get-videoCancellation>(){}[0]
+        final fun <set-videoCancellation>(kotlin/Boolean?) // neton.ai.config/OpenAiCompatibleSpec.videoCancellation.<set-videoCancellation>|<set-videoCancellation>(kotlin.Boolean?){}[0]
 }
 
 final class neton.ai.config/PolicyBuilder { // neton.ai.config/PolicyBuilder|null[0]
@@ -3607,41 +3665,55 @@ final class neton.ai.provider/GeneratedFile { // neton.ai.provider/GeneratedFile
 }
 
 final class neton.ai.provider/ImageOptions { // neton.ai.provider/ImageOptions|null[0]
-    constructor <init>(kotlin/String, kotlin/Int = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Long? = ..., kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonObject> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...) // neton.ai.provider/ImageOptions.<init>|<init>(kotlin.String;kotlin.Int;kotlin.String?;kotlin.String?;kotlin.Long?;kotlin.collections.Map<kotlin.String,kotlinx.serialization.json.JsonObject>;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    constructor <init>(kotlin/String, kotlin/Int = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Long? = ..., kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonObject> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/List<neton.ai.provider/GeneratedFile> = ..., neton.ai.provider/GeneratedFile? = ..., kotlin/String? = ..., kotlin/String? = ...) // neton.ai.provider/ImageOptions.<init>|<init>(kotlin.String;kotlin.Int;kotlin.String?;kotlin.String?;kotlin.Long?;kotlin.collections.Map<kotlin.String,kotlinx.serialization.json.JsonObject>;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.List<neton.ai.provider.GeneratedFile>;neton.ai.provider.GeneratedFile?;kotlin.String?;kotlin.String?){}[0]
 
     final val aspectRatio // neton.ai.provider/ImageOptions.aspectRatio|{}aspectRatio[0]
         final fun <get-aspectRatio>(): kotlin/String? // neton.ai.provider/ImageOptions.aspectRatio.<get-aspectRatio>|<get-aspectRatio>(){}[0]
     final val headers // neton.ai.provider/ImageOptions.headers|{}headers[0]
         final fun <get-headers>(): kotlin.collections/Map<kotlin/String, kotlin/String> // neton.ai.provider/ImageOptions.headers.<get-headers>|<get-headers>(){}[0]
+    final val images // neton.ai.provider/ImageOptions.images|{}images[0]
+        final fun <get-images>(): kotlin.collections/List<neton.ai.provider/GeneratedFile> // neton.ai.provider/ImageOptions.images.<get-images>|<get-images>(){}[0]
+    final val mask // neton.ai.provider/ImageOptions.mask|{}mask[0]
+        final fun <get-mask>(): neton.ai.provider/GeneratedFile? // neton.ai.provider/ImageOptions.mask.<get-mask>|<get-mask>(){}[0]
     final val n // neton.ai.provider/ImageOptions.n|{}n[0]
         final fun <get-n>(): kotlin/Int // neton.ai.provider/ImageOptions.n.<get-n>|<get-n>(){}[0]
+    final val outputFormat // neton.ai.provider/ImageOptions.outputFormat|{}outputFormat[0]
+        final fun <get-outputFormat>(): kotlin/String? // neton.ai.provider/ImageOptions.outputFormat.<get-outputFormat>|<get-outputFormat>(){}[0]
     final val prompt // neton.ai.provider/ImageOptions.prompt|{}prompt[0]
         final fun <get-prompt>(): kotlin/String // neton.ai.provider/ImageOptions.prompt.<get-prompt>|<get-prompt>(){}[0]
     final val providerOptions // neton.ai.provider/ImageOptions.providerOptions|{}providerOptions[0]
         final fun <get-providerOptions>(): kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonObject> // neton.ai.provider/ImageOptions.providerOptions.<get-providerOptions>|<get-providerOptions>(){}[0]
+    final val quality // neton.ai.provider/ImageOptions.quality|{}quality[0]
+        final fun <get-quality>(): kotlin/String? // neton.ai.provider/ImageOptions.quality.<get-quality>|<get-quality>(){}[0]
     final val seed // neton.ai.provider/ImageOptions.seed|{}seed[0]
         final fun <get-seed>(): kotlin/Long? // neton.ai.provider/ImageOptions.seed.<get-seed>|<get-seed>(){}[0]
     final val size // neton.ai.provider/ImageOptions.size|{}size[0]
         final fun <get-size>(): kotlin/String? // neton.ai.provider/ImageOptions.size.<get-size>|<get-size>(){}[0]
 
     final fun component1(): kotlin/String // neton.ai.provider/ImageOptions.component1|component1(){}[0]
+    final fun component10(): kotlin/String? // neton.ai.provider/ImageOptions.component10|component10(){}[0]
+    final fun component11(): kotlin/String? // neton.ai.provider/ImageOptions.component11|component11(){}[0]
     final fun component2(): kotlin/Int // neton.ai.provider/ImageOptions.component2|component2(){}[0]
     final fun component3(): kotlin/String? // neton.ai.provider/ImageOptions.component3|component3(){}[0]
     final fun component4(): kotlin/String? // neton.ai.provider/ImageOptions.component4|component4(){}[0]
     final fun component5(): kotlin/Long? // neton.ai.provider/ImageOptions.component5|component5(){}[0]
     final fun component6(): kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonObject> // neton.ai.provider/ImageOptions.component6|component6(){}[0]
     final fun component7(): kotlin.collections/Map<kotlin/String, kotlin/String> // neton.ai.provider/ImageOptions.component7|component7(){}[0]
-    final fun copy(kotlin/String = ..., kotlin/Int = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Long? = ..., kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonObject> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...): neton.ai.provider/ImageOptions // neton.ai.provider/ImageOptions.copy|copy(kotlin.String;kotlin.Int;kotlin.String?;kotlin.String?;kotlin.Long?;kotlin.collections.Map<kotlin.String,kotlinx.serialization.json.JsonObject>;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    final fun component8(): kotlin.collections/List<neton.ai.provider/GeneratedFile> // neton.ai.provider/ImageOptions.component8|component8(){}[0]
+    final fun component9(): neton.ai.provider/GeneratedFile? // neton.ai.provider/ImageOptions.component9|component9(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/Int = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Long? = ..., kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonObject> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/List<neton.ai.provider/GeneratedFile> = ..., neton.ai.provider/GeneratedFile? = ..., kotlin/String? = ..., kotlin/String? = ...): neton.ai.provider/ImageOptions // neton.ai.provider/ImageOptions.copy|copy(kotlin.String;kotlin.Int;kotlin.String?;kotlin.String?;kotlin.Long?;kotlin.collections.Map<kotlin.String,kotlinx.serialization.json.JsonObject>;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.List<neton.ai.provider.GeneratedFile>;neton.ai.provider.GeneratedFile?;kotlin.String?;kotlin.String?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // neton.ai.provider/ImageOptions.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // neton.ai.provider/ImageOptions.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // neton.ai.provider/ImageOptions.toString|toString(){}[0]
 }
 
 final class neton.ai.provider/ImageResult { // neton.ai.provider/ImageResult|null[0]
-    constructor <init>(kotlin.collections/List<neton.ai.provider/GeneratedFile>, neton.ai/AiUsage = ..., kotlin.collections/List<neton.ai.model/AiWarning> = ...) // neton.ai.provider/ImageResult.<init>|<init>(kotlin.collections.List<neton.ai.provider.GeneratedFile>;neton.ai.AiUsage;kotlin.collections.List<neton.ai.model.AiWarning>){}[0]
+    constructor <init>(kotlin.collections/List<neton.ai.provider/GeneratedFile>, neton.ai/AiUsage = ..., kotlin.collections/List<neton.ai.model/AiWarning> = ..., kotlin.collections/List<neton.ai/MediaOutput> = ...) // neton.ai.provider/ImageResult.<init>|<init>(kotlin.collections.List<neton.ai.provider.GeneratedFile>;neton.ai.AiUsage;kotlin.collections.List<neton.ai.model.AiWarning>;kotlin.collections.List<neton.ai.MediaOutput>){}[0]
 
     final val images // neton.ai.provider/ImageResult.images|{}images[0]
         final fun <get-images>(): kotlin.collections/List<neton.ai.provider/GeneratedFile> // neton.ai.provider/ImageResult.images.<get-images>|<get-images>(){}[0]
+    final val outputs // neton.ai.provider/ImageResult.outputs|{}outputs[0]
+        final fun <get-outputs>(): kotlin.collections/List<neton.ai/MediaOutput> // neton.ai.provider/ImageResult.outputs.<get-outputs>|<get-outputs>(){}[0]
     final val usage // neton.ai.provider/ImageResult.usage|{}usage[0]
         final fun <get-usage>(): neton.ai/AiUsage // neton.ai.provider/ImageResult.usage.<get-usage>|<get-usage>(){}[0]
     final val warnings // neton.ai.provider/ImageResult.warnings|{}warnings[0]
@@ -4836,12 +4908,16 @@ final class neton.ai/EmbeddingResult { // neton.ai/EmbeddingResult|null[0]
 }
 
 final class neton.ai/ImageGenerationResult { // neton.ai/ImageGenerationResult|null[0]
-    constructor <init>(kotlin.collections/List<neton.ai.provider/GeneratedFile>, neton.ai/AiUsage, kotlin.collections/List<neton.ai.model/AiWarning>) // neton.ai/ImageGenerationResult.<init>|<init>(kotlin.collections.List<neton.ai.provider.GeneratedFile>;neton.ai.AiUsage;kotlin.collections.List<neton.ai.model.AiWarning>){}[0]
+    constructor <init>(kotlin.collections/List<neton.ai.provider/GeneratedFile>, neton.ai/AiUsage, kotlin.collections/List<neton.ai.model/AiWarning>, kotlin.collections/List<neton.ai/MediaOutput> = ...) // neton.ai/ImageGenerationResult.<init>|<init>(kotlin.collections.List<neton.ai.provider.GeneratedFile>;neton.ai.AiUsage;kotlin.collections.List<neton.ai.model.AiWarning>;kotlin.collections.List<neton.ai.MediaOutput>){}[0]
 
     final val image // neton.ai/ImageGenerationResult.image|{}image[0]
         final fun <get-image>(): neton.ai.provider/GeneratedFile // neton.ai/ImageGenerationResult.image.<get-image>|<get-image>(){}[0]
     final val images // neton.ai/ImageGenerationResult.images|{}images[0]
         final fun <get-images>(): kotlin.collections/List<neton.ai.provider/GeneratedFile> // neton.ai/ImageGenerationResult.images.<get-images>|<get-images>(){}[0]
+    final val mediaUsage // neton.ai/ImageGenerationResult.mediaUsage|{}mediaUsage[0]
+        final fun <get-mediaUsage>(): neton.ai/MediaUsage // neton.ai/ImageGenerationResult.mediaUsage.<get-mediaUsage>|<get-mediaUsage>(){}[0]
+    final val outputs // neton.ai/ImageGenerationResult.outputs|{}outputs[0]
+        final fun <get-outputs>(): kotlin.collections/List<neton.ai/MediaOutput> // neton.ai/ImageGenerationResult.outputs.<get-outputs>|<get-outputs>(){}[0]
     final val usage // neton.ai/ImageGenerationResult.usage|{}usage[0]
         final fun <get-usage>(): neton.ai/AiUsage // neton.ai/ImageGenerationResult.usage.<get-usage>|<get-usage>(){}[0]
     final val warnings // neton.ai/ImageGenerationResult.warnings|{}warnings[0]
@@ -4849,24 +4925,34 @@ final class neton.ai/ImageGenerationResult { // neton.ai/ImageGenerationResult|n
 }
 
 final class neton.ai/ImageRequest { // neton.ai/ImageRequest|null[0]
-    constructor <init>(neton.ai/AiModelId, kotlin/String, kotlin/Int = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Long? = ..., kotlin/Int? = ..., kotlin/Int = ..., kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonObject> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...) // neton.ai/ImageRequest.<init>|<init>(neton.ai.AiModelId;kotlin.String;kotlin.Int;kotlin.String?;kotlin.String?;kotlin.Long?;kotlin.Int?;kotlin.Int;kotlin.collections.Map<kotlin.String,kotlinx.serialization.json.JsonObject>;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    constructor <init>(neton.ai/AiModelId, kotlin/String, kotlin/Int = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Long? = ..., kotlin/Int? = ..., kotlin/Int = ..., kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonObject> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/List<neton.ai.provider/GeneratedFile> = ..., neton.ai.provider/GeneratedFile? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Int = ...) // neton.ai/ImageRequest.<init>|<init>(neton.ai.AiModelId;kotlin.String;kotlin.Int;kotlin.String?;kotlin.String?;kotlin.Long?;kotlin.Int?;kotlin.Int;kotlin.collections.Map<kotlin.String,kotlinx.serialization.json.JsonObject>;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.List<neton.ai.provider.GeneratedFile>;neton.ai.provider.GeneratedFile?;kotlin.String?;kotlin.String?;kotlin.Int){}[0]
 
     final val aspectRatio // neton.ai/ImageRequest.aspectRatio|{}aspectRatio[0]
         final fun <get-aspectRatio>(): kotlin/String? // neton.ai/ImageRequest.aspectRatio.<get-aspectRatio>|<get-aspectRatio>(){}[0]
     final val headers // neton.ai/ImageRequest.headers|{}headers[0]
         final fun <get-headers>(): kotlin.collections/Map<kotlin/String, kotlin/String> // neton.ai/ImageRequest.headers.<get-headers>|<get-headers>(){}[0]
+    final val images // neton.ai/ImageRequest.images|{}images[0]
+        final fun <get-images>(): kotlin.collections/List<neton.ai.provider/GeneratedFile> // neton.ai/ImageRequest.images.<get-images>|<get-images>(){}[0]
+    final val mask // neton.ai/ImageRequest.mask|{}mask[0]
+        final fun <get-mask>(): neton.ai.provider/GeneratedFile? // neton.ai/ImageRequest.mask.<get-mask>|<get-mask>(){}[0]
     final val maxImagesPerCall // neton.ai/ImageRequest.maxImagesPerCall|{}maxImagesPerCall[0]
         final fun <get-maxImagesPerCall>(): kotlin/Int? // neton.ai/ImageRequest.maxImagesPerCall.<get-maxImagesPerCall>|<get-maxImagesPerCall>(){}[0]
+    final val maxParallelCalls // neton.ai/ImageRequest.maxParallelCalls|{}maxParallelCalls[0]
+        final fun <get-maxParallelCalls>(): kotlin/Int // neton.ai/ImageRequest.maxParallelCalls.<get-maxParallelCalls>|<get-maxParallelCalls>(){}[0]
     final val maxRetries // neton.ai/ImageRequest.maxRetries|{}maxRetries[0]
         final fun <get-maxRetries>(): kotlin/Int // neton.ai/ImageRequest.maxRetries.<get-maxRetries>|<get-maxRetries>(){}[0]
     final val model // neton.ai/ImageRequest.model|{}model[0]
         final fun <get-model>(): neton.ai/AiModelId // neton.ai/ImageRequest.model.<get-model>|<get-model>(){}[0]
     final val n // neton.ai/ImageRequest.n|{}n[0]
         final fun <get-n>(): kotlin/Int // neton.ai/ImageRequest.n.<get-n>|<get-n>(){}[0]
+    final val outputFormat // neton.ai/ImageRequest.outputFormat|{}outputFormat[0]
+        final fun <get-outputFormat>(): kotlin/String? // neton.ai/ImageRequest.outputFormat.<get-outputFormat>|<get-outputFormat>(){}[0]
     final val prompt // neton.ai/ImageRequest.prompt|{}prompt[0]
         final fun <get-prompt>(): kotlin/String // neton.ai/ImageRequest.prompt.<get-prompt>|<get-prompt>(){}[0]
     final val providerOptions // neton.ai/ImageRequest.providerOptions|{}providerOptions[0]
         final fun <get-providerOptions>(): kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonObject> // neton.ai/ImageRequest.providerOptions.<get-providerOptions>|<get-providerOptions>(){}[0]
+    final val quality // neton.ai/ImageRequest.quality|{}quality[0]
+        final fun <get-quality>(): kotlin/String? // neton.ai/ImageRequest.quality.<get-quality>|<get-quality>(){}[0]
     final val seed // neton.ai/ImageRequest.seed|{}seed[0]
         final fun <get-seed>(): kotlin/Long? // neton.ai/ImageRequest.seed.<get-seed>|<get-seed>(){}[0]
     final val size // neton.ai/ImageRequest.size|{}size[0]
@@ -4874,6 +4960,11 @@ final class neton.ai/ImageRequest { // neton.ai/ImageRequest|null[0]
 
     final fun component1(): neton.ai/AiModelId // neton.ai/ImageRequest.component1|component1(){}[0]
     final fun component10(): kotlin.collections/Map<kotlin/String, kotlin/String> // neton.ai/ImageRequest.component10|component10(){}[0]
+    final fun component11(): kotlin.collections/List<neton.ai.provider/GeneratedFile> // neton.ai/ImageRequest.component11|component11(){}[0]
+    final fun component12(): neton.ai.provider/GeneratedFile? // neton.ai/ImageRequest.component12|component12(){}[0]
+    final fun component13(): kotlin/String? // neton.ai/ImageRequest.component13|component13(){}[0]
+    final fun component14(): kotlin/String? // neton.ai/ImageRequest.component14|component14(){}[0]
+    final fun component15(): kotlin/Int // neton.ai/ImageRequest.component15|component15(){}[0]
     final fun component2(): kotlin/String // neton.ai/ImageRequest.component2|component2(){}[0]
     final fun component3(): kotlin/Int // neton.ai/ImageRequest.component3|component3(){}[0]
     final fun component4(): kotlin/String? // neton.ai/ImageRequest.component4|component4(){}[0]
@@ -4882,10 +4973,97 @@ final class neton.ai/ImageRequest { // neton.ai/ImageRequest|null[0]
     final fun component7(): kotlin/Int? // neton.ai/ImageRequest.component7|component7(){}[0]
     final fun component8(): kotlin/Int // neton.ai/ImageRequest.component8|component8(){}[0]
     final fun component9(): kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonObject> // neton.ai/ImageRequest.component9|component9(){}[0]
-    final fun copy(neton.ai/AiModelId = ..., kotlin/String = ..., kotlin/Int = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Long? = ..., kotlin/Int? = ..., kotlin/Int = ..., kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonObject> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...): neton.ai/ImageRequest // neton.ai/ImageRequest.copy|copy(neton.ai.AiModelId;kotlin.String;kotlin.Int;kotlin.String?;kotlin.String?;kotlin.Long?;kotlin.Int?;kotlin.Int;kotlin.collections.Map<kotlin.String,kotlinx.serialization.json.JsonObject>;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    final fun copy(neton.ai/AiModelId = ..., kotlin/String = ..., kotlin/Int = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Long? = ..., kotlin/Int? = ..., kotlin/Int = ..., kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonObject> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/List<neton.ai.provider/GeneratedFile> = ..., neton.ai.provider/GeneratedFile? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Int = ...): neton.ai/ImageRequest // neton.ai/ImageRequest.copy|copy(neton.ai.AiModelId;kotlin.String;kotlin.Int;kotlin.String?;kotlin.String?;kotlin.Long?;kotlin.Int?;kotlin.Int;kotlin.collections.Map<kotlin.String,kotlinx.serialization.json.JsonObject>;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.List<neton.ai.provider.GeneratedFile>;neton.ai.provider.GeneratedFile?;kotlin.String?;kotlin.String?;kotlin.Int){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // neton.ai/ImageRequest.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // neton.ai/ImageRequest.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // neton.ai/ImageRequest.toString|toString(){}[0]
+}
+
+final class neton.ai/MediaUsage { // neton.ai/MediaUsage|null[0]
+    constructor <init>(neton.ai/AiUsage = ..., kotlin/Int? = ..., kotlin/Int? = ..., kotlin/Double? = ...) // neton.ai/MediaUsage.<init>|<init>(neton.ai.AiUsage;kotlin.Int?;kotlin.Int?;kotlin.Double?){}[0]
+
+    final val images // neton.ai/MediaUsage.images|{}images[0]
+        final fun <get-images>(): kotlin/Int? // neton.ai/MediaUsage.images.<get-images>|<get-images>(){}[0]
+    final val tokens // neton.ai/MediaUsage.tokens|{}tokens[0]
+        final fun <get-tokens>(): neton.ai/AiUsage // neton.ai/MediaUsage.tokens.<get-tokens>|<get-tokens>(){}[0]
+    final val videoSeconds // neton.ai/MediaUsage.videoSeconds|{}videoSeconds[0]
+        final fun <get-videoSeconds>(): kotlin/Double? // neton.ai/MediaUsage.videoSeconds.<get-videoSeconds>|<get-videoSeconds>(){}[0]
+    final val videos // neton.ai/MediaUsage.videos|{}videos[0]
+        final fun <get-videos>(): kotlin/Int? // neton.ai/MediaUsage.videos.<get-videos>|<get-videos>(){}[0]
+
+    final fun component1(): neton.ai/AiUsage // neton.ai/MediaUsage.component1|component1(){}[0]
+    final fun component2(): kotlin/Int? // neton.ai/MediaUsage.component2|component2(){}[0]
+    final fun component3(): kotlin/Int? // neton.ai/MediaUsage.component3|component3(){}[0]
+    final fun component4(): kotlin/Double? // neton.ai/MediaUsage.component4|component4(){}[0]
+    final fun copy(neton.ai/AiUsage = ..., kotlin/Int? = ..., kotlin/Int? = ..., kotlin/Double? = ...): neton.ai/MediaUsage // neton.ai/MediaUsage.copy|copy(neton.ai.AiUsage;kotlin.Int?;kotlin.Int?;kotlin.Double?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // neton.ai/MediaUsage.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // neton.ai/MediaUsage.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // neton.ai/MediaUsage.toString|toString(){}[0]
+}
+
+final class neton.ai/VideoHandle { // neton.ai/VideoHandle|null[0]
+    constructor <init>(neton.ai/AiModelId, kotlin/String) // neton.ai/VideoHandle.<init>|<init>(neton.ai.AiModelId;kotlin.String){}[0]
+
+    final val id // neton.ai/VideoHandle.id|{}id[0]
+        final fun <get-id>(): kotlin/String // neton.ai/VideoHandle.id.<get-id>|<get-id>(){}[0]
+    final val model // neton.ai/VideoHandle.model|{}model[0]
+        final fun <get-model>(): neton.ai/AiModelId // neton.ai/VideoHandle.model.<get-model>|<get-model>(){}[0]
+
+    final fun component1(): neton.ai/AiModelId // neton.ai/VideoHandle.component1|component1(){}[0]
+    final fun component2(): kotlin/String // neton.ai/VideoHandle.component2|component2(){}[0]
+    final fun copy(neton.ai/AiModelId = ..., kotlin/String = ...): neton.ai/VideoHandle // neton.ai/VideoHandle.copy|copy(neton.ai.AiModelId;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // neton.ai/VideoHandle.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // neton.ai/VideoHandle.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // neton.ai/VideoHandle.toString|toString(){}[0]
+}
+
+final class neton.ai/VideoJob { // neton.ai/VideoJob|null[0]
+    constructor <init>(neton.ai/VideoHandle, neton.ai/VideoStatus, kotlin/Int? = ..., kotlin.collections/List<neton.ai/MediaOutput> = ..., neton.ai/MediaUsage = ..., kotlin/String? = ...) // neton.ai/VideoJob.<init>|<init>(neton.ai.VideoHandle;neton.ai.VideoStatus;kotlin.Int?;kotlin.collections.List<neton.ai.MediaOutput>;neton.ai.MediaUsage;kotlin.String?){}[0]
+
+    final val errorCode // neton.ai/VideoJob.errorCode|{}errorCode[0]
+        final fun <get-errorCode>(): kotlin/String? // neton.ai/VideoJob.errorCode.<get-errorCode>|<get-errorCode>(){}[0]
+    final val handle // neton.ai/VideoJob.handle|{}handle[0]
+        final fun <get-handle>(): neton.ai/VideoHandle // neton.ai/VideoJob.handle.<get-handle>|<get-handle>(){}[0]
+    final val outputs // neton.ai/VideoJob.outputs|{}outputs[0]
+        final fun <get-outputs>(): kotlin.collections/List<neton.ai/MediaOutput> // neton.ai/VideoJob.outputs.<get-outputs>|<get-outputs>(){}[0]
+    final val progress // neton.ai/VideoJob.progress|{}progress[0]
+        final fun <get-progress>(): kotlin/Int? // neton.ai/VideoJob.progress.<get-progress>|<get-progress>(){}[0]
+    final val status // neton.ai/VideoJob.status|{}status[0]
+        final fun <get-status>(): neton.ai/VideoStatus // neton.ai/VideoJob.status.<get-status>|<get-status>(){}[0]
+    final val usage // neton.ai/VideoJob.usage|{}usage[0]
+        final fun <get-usage>(): neton.ai/MediaUsage // neton.ai/VideoJob.usage.<get-usage>|<get-usage>(){}[0]
+}
+
+final class neton.ai/VideoPollingException : kotlin/RuntimeException { // neton.ai/VideoPollingException|null[0]
+    constructor <init>(neton.ai/VideoJob, neton.ai/AiException) // neton.ai/VideoPollingException.<init>|<init>(neton.ai.VideoJob;neton.ai.AiException){}[0]
+
+    final val latest // neton.ai/VideoPollingException.latest|{}latest[0]
+        final fun <get-latest>(): neton.ai/VideoJob // neton.ai/VideoPollingException.latest.<get-latest>|<get-latest>(){}[0]
+}
+
+final class neton.ai/VideoRequest { // neton.ai/VideoRequest|null[0]
+    constructor <init>(neton.ai/AiModelId, kotlin/String, neton.ai.provider/GeneratedFile? = ..., kotlin/Int? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Int? = ..., kotlin/Long? = ..., kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonObject> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...) // neton.ai/VideoRequest.<init>|<init>(neton.ai.AiModelId;kotlin.String;neton.ai.provider.GeneratedFile?;kotlin.Int?;kotlin.String?;kotlin.String?;kotlin.Int?;kotlin.Long?;kotlin.collections.Map<kotlin.String,kotlinx.serialization.json.JsonObject>;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+
+    final val aspectRatio // neton.ai/VideoRequest.aspectRatio|{}aspectRatio[0]
+        final fun <get-aspectRatio>(): kotlin/String? // neton.ai/VideoRequest.aspectRatio.<get-aspectRatio>|<get-aspectRatio>(){}[0]
+    final val duration // neton.ai/VideoRequest.duration|{}duration[0]
+        final fun <get-duration>(): kotlin/Int? // neton.ai/VideoRequest.duration.<get-duration>|<get-duration>(){}[0]
+    final val fps // neton.ai/VideoRequest.fps|{}fps[0]
+        final fun <get-fps>(): kotlin/Int? // neton.ai/VideoRequest.fps.<get-fps>|<get-fps>(){}[0]
+    final val headers // neton.ai/VideoRequest.headers|{}headers[0]
+        final fun <get-headers>(): kotlin.collections/Map<kotlin/String, kotlin/String> // neton.ai/VideoRequest.headers.<get-headers>|<get-headers>(){}[0]
+    final val image // neton.ai/VideoRequest.image|{}image[0]
+        final fun <get-image>(): neton.ai.provider/GeneratedFile? // neton.ai/VideoRequest.image.<get-image>|<get-image>(){}[0]
+    final val model // neton.ai/VideoRequest.model|{}model[0]
+        final fun <get-model>(): neton.ai/AiModelId // neton.ai/VideoRequest.model.<get-model>|<get-model>(){}[0]
+    final val prompt // neton.ai/VideoRequest.prompt|{}prompt[0]
+        final fun <get-prompt>(): kotlin/String // neton.ai/VideoRequest.prompt.<get-prompt>|<get-prompt>(){}[0]
+    final val providerOptions // neton.ai/VideoRequest.providerOptions|{}providerOptions[0]
+        final fun <get-providerOptions>(): kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonObject> // neton.ai/VideoRequest.providerOptions.<get-providerOptions>|<get-providerOptions>(){}[0]
+    final val seed // neton.ai/VideoRequest.seed|{}seed[0]
+        final fun <get-seed>(): kotlin/Long? // neton.ai/VideoRequest.seed.<get-seed>|<get-seed>(){}[0]
+    final val size // neton.ai/VideoRequest.size|{}size[0]
+        final fun <get-size>(): kotlin/String? // neton.ai/VideoRequest.size.<get-size>|<get-size>(){}[0]
 }
 
 sealed class <#A: kotlin/Any?> neton.ai/AiOutput { // neton.ai/AiOutput|null[0]

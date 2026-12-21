@@ -4,12 +4,14 @@ Official, optional AI integration for Neton. Source and sample history were extr
 from the framework; `neton.ai` packages and `com.netonstream:neton-ai` coordinates remain.
 AI versions no longer follow Framework versions and are not constrained by its BOM.
 
-This source tree targets Framework **1.2.0-beta.1**, Kotlin **2.5.0**
+The **0.2.0** development tree targets Framework **1.2.0-beta.1**, Kotlin **2.5.0**
 and JVM 17 build tooling. Do not mix arbitrary Kotlin/Native compiler versions.
 Upgrading AI alone does not require a framework release.
 Legacy `1.0.0-beta26` AI artifacts remain untouched. The independent version is intentionally
 lower: declare it explicitly; remove legacy AI dependencies/BOM constraints rather than
 relying on Gradle's highest-version conflict resolution. No downgrade is automatic.
+
+Published dependency for existing consumers (does not include the 0.2.0 APIs below)
 
 ```kotlin
 implementation("com.netonstream:neton-ai:0.1.0")
@@ -33,6 +35,68 @@ candidate pin exists. Without a pin, CI requires `netonVersion` to be published 
 Use `linuxX64` or `mingwX64` on those hosts. CI runs actual Native tests and links the
 sample on all three, plus a compiled four-target ABI baseline on macOS. Fixtures are
 deterministic protocol replays, not certification of live third-party services.
+
+## 0.2.0 media SDK (experimental, source checkout)
+
+The API takes inspiration from Vercel AI SDK [generateImage](https://github.com/vercel/ai/blob/main/packages/ai/src/generate-image/generate-image.ts)
+and [generateVideo](https://github.com/vercel/ai/blob/main/packages/ai/src/generate-video/generate-video.ts).
+The compatible adapter uses the following wire contract. Check the selected deployment
+and model before use. The SDK does not enable routes on an existing gateway.
+
+| Operation | Relative to the configured base URL | Behavior |
+| --- | --- | --- |
+| Generate images | POST `/images/generations` | JSON, supports `n`, size or aspect ratio, quality, format and seed where accepted |
+| Edit images | POST `/images/edits` | Multipart `image` or repeated `image[]`, optional PNG mask |
+| Submit video | POST `/videos` | Multipart prompt, optional `input_reference`, seconds, size or aspect ratio, fps and seed |
+| Read job | GET `/videos/{id}` | JSON snapshot bound to the requested model and task ID |
+| Retrieve video | GET `/videos/{id}/content` | Cold byte flow, one GET per collection |
+| Cancel video | POST `/videos/{id}/cancel` | Optional gateway extension, requires `videoCancellation = true` in `openAiCompatible` and a job snapshot response |
+
+See [the compiled media example](examples/neton-ai-sample/src/commonMain/kotlin/neton/ai/sample/Media.kt).
+Supply an `AiClient` configured as below and select enabled model IDs.
+
+```kotlin
+val result = ai.generateImage(ImageRequest(imageModelId, "A lighthouse", n = 2))
+for (output in result.outputs) {
+    when (output) {
+        is MediaOutput.File -> storeBytes(output.file.bytes)
+        is MediaOutput.Url -> storeReference(output.url)
+    }
+}
+val job = ai.generateVideo(VideoRequest(videoModelId, "Waves breaking on rocks", duration = 4))
+if (!job.status.terminal) saveForLater(job.handle)
+```
+
+- `ai.imageModel(id)` exposes adapter limits and editing support. `ai.videoModel(id)`
+  exposes remote cancellation support. These local hints do not query account permissions.
+  Unsupported routes can still fail. The compatible adapter accepts PNG, JPEG and WebP inputs.
+  Use `providerOptions` keyed by provider ID for additional fields.
+- `outputs` preserves wire order. `images` and `image` expose inline bytes only.
+  For URL-only responses use `outputs`. Treat signed HTTPS links as sensitive, untrusted
+  and temporary. The SDK never downloads them or forwards credentials to them.
+- Each video submission requests one job. Use `submit` and persist the handle before waiting
+  when recovery matters. Resume with `video.poll(VideoHandle(modelId, savedId))`.
+  Reapply any request-specific headers when resuming. IDs accept 1–256 ASCII letters,
+  digits, underscores or hyphens. Retry a failed read using `VideoPollingException.latest`.
+  Do not blindly resubmit when the original POST outcome is unknown.
+- `await` checks every 5 seconds by default. Its 10-minute local timeout returns the
+  last snapshot. Coroutine cancellation propagates without remote cancellation.
+  Check `Succeeded`, `Failed` or `Cancelled` explicitly. A successful job without a URL
+  uses `content`. A running job does not imply delivery.
+- Image `mediaUsage` counts received results and video `usage` reports snapshots.
+  Never sum repeated polls. Video seconds use reported `usage.video_seconds` or the
+  completed job's `seconds`. Missing counts remain unknown. These observations do
+  not establish supplier cost. Persistence, reconciliation, pricing, settlement and
+  application-level queues remain outside the SDK and protocol IR.
+
+### Migration from 0.1.0
+
+Recompile Native consumers. Public constructors changed and exhaustive `AiOperation`
+branches must handle `Video`. Image generation now defaults to zero retries (previously
+two) to avoid duplicate paid submissions. Set `maxRetries` explicitly only when safe.
+Image batches respect the adapter limit and run up to four calls concurrently by
+default (`maxParallelCalls`). A batch failure can occur after other calls succeeded.
+A count mismatch on a nonempty result produces a warning.
 
 ## NetonAPI and function calling (source checkout)
 

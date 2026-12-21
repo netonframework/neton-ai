@@ -179,6 +179,7 @@ class GenAiSpans(
         }
         val (op, output) = when (c.operation) {
             AiOperation.Embed -> "embeddings" to null
+            AiOperation.Video -> "generate_content" to "video"
             AiOperation.Image -> "generate_content" to "image"
             AiOperation.Speech -> "generate_content" to "speech"
             AiOperation.Transcribe -> "transcribe" to "text"

@@ -34,6 +34,7 @@ class OpenAiCompatibleProvider(
     streamUsage: Boolean? = null,
     profile: ProviderProfile? = null,
     private val api: OpenAiApi = OpenAiApi.Chat,
+    private val videoCancellation: Boolean = false,
 ) : AiProvider {
     private val profile: ProviderProfile = (profile ?: ProviderProfiles.forBaseUrl(baseUrl))
         .let { p -> streamUsage?.let { p.copy(streamUsage = it) } ?: p }
@@ -59,6 +60,7 @@ class OpenAiCompatibleProvider(
 
     override fun embeddingModel(modelId: String): AiEmbeddingModel = OpenAiEmbeddingModel(modelId, http)
     override fun imageModel(modelId: String): AiImageModel = OpenAiImageModel(modelId, http)
+    override fun videoModel(modelId: String): neton.ai.AiVideoModel = OpenAiVideoModel(modelId, http, videoCancellation)
     override fun speechModel(modelId: String): AiSpeechModel = OpenAiSpeechModel(modelId, http)
     override fun transcriptionModel(modelId: String): AiTranscriptionModel = OpenAiTranscriptionModel(modelId, http)
     override fun rerankingModel(modelId: String): AiRerankingModel = OpenAiRerankingModel(modelId, http)
