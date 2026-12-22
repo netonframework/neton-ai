@@ -165,6 +165,18 @@ class VideoWire(private val protocol: String, private val model: String) {
                     if (input.pair) put("image_tail", images.last().substringAfter(";base64,"))
                     for (field in listOf("negative_prompt","mode","cfg_scale","static_mask","dynamic_masks","camera_control","external_task_id"))
                         obj[field]?.let { put(field, it) }
+                    obj["sound"]?.let {
+                        require(it == JsonPrimitive("on") || it == JsonPrimitive("off"))
+                        put("sound", it)
+                    }
+                    obj["voice_list"]?.let { voices ->
+                        require(obj.text("sound") == "on" && voices.jsonArray.size in 1..2)
+                        require(voices.jsonArray.all { v ->
+                            val id = v.jsonObject["voice_id"] as? JsonPrimitive
+                            v.jsonObject.size == 1 && id != null && id.isString && id.content.isNotBlank()
+                        })
+                        put("voice_list", voices)
+                    }
                     duration?.let { put("duration", it.toString()) }
                     ratio?.let { put("aspect_ratio", it) }
                 }

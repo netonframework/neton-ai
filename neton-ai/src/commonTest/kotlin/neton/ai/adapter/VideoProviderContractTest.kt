@@ -1,6 +1,7 @@
 package neton.ai.adapter
 
 import kotlin.test.*
+import kotlinx.serialization.json.*
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import neton.ai.*
@@ -14,6 +15,19 @@ import neton.http.testkit.ScriptedHttpClient
 
 /** One fixture per adapter. A new protocol must opt into the shared lifecycle assertions. */
 class VideoProviderContractTest {
+    @Test fun klingAudioIsExplicitAndValidated() {
+        fun send(sound: String) = VideoWire("video_kling","kling-v3").submit(base,"demo",buildJsonObject {
+            put("prompt","lake")
+            put("sound",sound)
+            putJsonArray("voice_list") { addJsonObject { put("voice_id","v1") } }
+        })
+        val payload = Json.parseToJsonElement(send("on").bodyText()!!).jsonObject
+        assertEquals("on",payload["sound"]!!.jsonPrimitive.content)
+        assertEquals(1,payload["voice_list"]!!.jsonArray.size)
+        assertFailsWith<IllegalArgumentException> { send("off") }
+        assertFailsWith<IllegalArgumentException> { send("yes") }
+    }
+
     private val base = "https://video.example"
     private val id = AiModelId("studio", "m")
     private val input = MediaSource.Bytes(byteArrayOf(1), "image/png")
