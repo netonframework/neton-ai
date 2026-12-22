@@ -43,7 +43,7 @@ class VendorProvider(
         Vendor.Qwen, Vendor.GLM, Vendor.SiliconFlow, Vendor.Mistral, Vendor.Ollama, Vendor.Vllm -> chat.embeddingModel(modelId)
         else -> null
     }
-    override fun imageModel(modelId: String): AiImageModel? {
+    override fun imageModel(modelId: String): NativeImageModel? {
         val protocol = when (vendor) {
             Vendor.Qwen -> ImageProtocol.DashScope
             Vendor.GLM -> ImageProtocol.Glm

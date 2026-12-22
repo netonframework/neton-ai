@@ -38,6 +38,8 @@ deterministic protocol replays, not certification of live third-party services.
 
 ## 0.4.0 providers (experimental, source checkout)
 
+[Wan image jobs, native mask editing and vendor parameters](docs/wan-images.md)
+
 See the [provider matrix and migration guide](docs/providers-0.4.0.md) for native
 language and image calls, Responses compaction, moderation, reasoning and prompt caching.
 The [compiled sample](examples/neton-ai-sample/src/commonMain/kotlin/neton/ai/sample/Providers.kt)

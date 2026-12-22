@@ -2685,10 +2685,14 @@ final class neton.ai.adapter/NativeImageModel : neton.ai.provider/AiImageModel {
     final val supportsEditing // neton.ai.adapter/NativeImageModel.supportsEditing|{}supportsEditing[0]
         final fun <get-supportsEditing>(): kotlin/Boolean // neton.ai.adapter/NativeImageModel.supportsEditing.<get-supportsEditing>|<get-supportsEditing>(){}[0]
 
+    final fun asynchronous(kotlin/Boolean): kotlin/Boolean // neton.ai.adapter/NativeImageModel.asynchronous|asynchronous(kotlin.Boolean){}[0]
     final fun decode(kotlinx.serialization.json/JsonObject): neton.ai.provider/ImageResult // neton.ai.adapter/NativeImageModel.decode|decode(kotlinx.serialization.json.JsonObject){}[0]
     final fun encode(neton.ai.provider/ImageOptions): kotlinx.serialization.json/JsonObject // neton.ai.adapter/NativeImageModel.encode|encode(neton.ai.provider.ImageOptions){}[0]
     final fun path(): kotlin/String // neton.ai.adapter/NativeImageModel.path|path(){}[0]
+    final fun path(kotlin/Boolean): kotlin/String // neton.ai.adapter/NativeImageModel.path|path(kotlin.Boolean){}[0]
     final suspend fun generate(neton.ai.provider/ImageOptions): neton.ai.provider/ImageResult // neton.ai.adapter/NativeImageModel.generate|generate(neton.ai.provider.ImageOptions){}[0]
+    final suspend fun poll(kotlin/String): neton.ai.adapter/WanImageTask // neton.ai.adapter/NativeImageModel.poll|poll(kotlin.String){}[0]
+    final suspend fun submit(neton.ai.provider/ImageOptions): kotlin/String // neton.ai.adapter/NativeImageModel.submit|submit(neton.ai.provider.ImageOptions){}[0]
 }
 
 final class neton.ai.adapter/OllamaFrames : neton.ai.protocol.transport/ByteStreamDecoder { // neton.ai.adapter/OllamaFrames|null[0]
@@ -2715,7 +2719,7 @@ final class neton.ai.adapter/VendorProvider : neton.ai.provider/AiProvider { // 
         final fun <get-id>(): kotlin/String // neton.ai.adapter/VendorProvider.id.<get-id>|<get-id>(){}[0]
 
     final fun embeddingModel(kotlin/String): neton.ai.provider/AiEmbeddingModel? // neton.ai.adapter/VendorProvider.embeddingModel|embeddingModel(kotlin.String){}[0]
-    final fun imageModel(kotlin/String): neton.ai.provider/AiImageModel? // neton.ai.adapter/VendorProvider.imageModel|imageModel(kotlin.String){}[0]
+    final fun imageModel(kotlin/String): neton.ai.adapter/NativeImageModel? // neton.ai.adapter/VendorProvider.imageModel|imageModel(kotlin.String){}[0]
     final fun languageModel(kotlin/String): neton.ai.model/AiLanguageModel // neton.ai.adapter/VendorProvider.languageModel|languageModel(kotlin.String){}[0]
 }
 
@@ -2727,6 +2731,17 @@ final class neton.ai.adapter/VertexProvider : neton.ai.provider/AiProvider { // 
 
     final fun imageModel(kotlin/String): neton.ai.provider/AiImageModel? // neton.ai.adapter/VertexProvider.imageModel|imageModel(kotlin.String){}[0]
     final fun languageModel(kotlin/String): neton.ai.model/AiLanguageModel // neton.ai.adapter/VertexProvider.languageModel|languageModel(kotlin.String){}[0]
+}
+
+final class neton.ai.adapter/WanImageTask { // neton.ai.adapter/WanImageTask|null[0]
+    constructor <init>(kotlin/String, kotlin/String, neton.ai.provider/ImageResult?) // neton.ai.adapter/WanImageTask.<init>|<init>(kotlin.String;kotlin.String;neton.ai.provider.ImageResult?){}[0]
+
+    final val id // neton.ai.adapter/WanImageTask.id|{}id[0]
+        final fun <get-id>(): kotlin/String // neton.ai.adapter/WanImageTask.id.<get-id>|<get-id>(){}[0]
+    final val result // neton.ai.adapter/WanImageTask.result|{}result[0]
+        final fun <get-result>(): neton.ai.provider/ImageResult? // neton.ai.adapter/WanImageTask.result.<get-result>|<get-result>(){}[0]
+    final val state // neton.ai.adapter/WanImageTask.state|{}state[0]
+        final fun <get-state>(): kotlin/String // neton.ai.adapter/WanImageTask.state.<get-state>|<get-state>(){}[0]
 }
 
 final class neton.ai.config/AnthropicSpec : neton.ai.config/ProviderSpec { // neton.ai.config/AnthropicSpec|null[0]
@@ -5683,6 +5698,14 @@ final object neton.ai.adapter.openaicompatible/OpenAiVideoWire { // neton.ai.ada
 final object neton.ai.adapter.openaicompatible/OperationWire { // neton.ai.adapter.openaicompatible/OperationWire|null[0]
     final fun compact(kotlinx.serialization.json/JsonObject): neton.ai/CompactResult // neton.ai.adapter.openaicompatible/OperationWire.compact|compact(kotlinx.serialization.json.JsonObject){}[0]
     final fun moderation(kotlinx.serialization.json/JsonObject, kotlin/Int?): neton.ai/ModerationResult // neton.ai.adapter.openaicompatible/OperationWire.moderation|moderation(kotlinx.serialization.json.JsonObject;kotlin.Int?){}[0]
+}
+
+final object neton.ai.adapter/WanImages { // neton.ai.adapter/WanImages|null[0]
+    final fun asynchronous(kotlin/String, kotlin/Boolean): kotlin/Boolean // neton.ai.adapter/WanImages.asynchronous|asynchronous(kotlin.String;kotlin.Boolean){}[0]
+    final fun path(kotlin/String, kotlin/Boolean): kotlin/String // neton.ai.adapter/WanImages.path|path(kotlin.String;kotlin.Boolean){}[0]
+    final fun pollPath(kotlin/String): kotlin/String // neton.ai.adapter/WanImages.pollPath|pollPath(kotlin.String){}[0]
+    final fun state(kotlinx.serialization.json/JsonObject, kotlin/String): kotlin/String // neton.ai.adapter/WanImages.state|state(kotlinx.serialization.json.JsonObject;kotlin.String){}[0]
+    final fun taskId(kotlinx.serialization.json/JsonObject): kotlin/String // neton.ai.adapter/WanImages.taskId|taskId(kotlinx.serialization.json.JsonObject){}[0]
 }
 
 final object neton.ai.model/AiMiddlewares { // neton.ai.model/AiMiddlewares|null[0]

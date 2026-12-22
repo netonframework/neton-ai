@@ -15,7 +15,7 @@
 | OpenAiCompatibleProvider | 兼容 Chat，可选 Responses | 兼容生成、编辑 |
 | AnthropicProvider | Messages | 无 |
 | GeminiProvider | generateContent、流式 | Gemini 生成、编辑，Imagen 生成 |
-| VertexProvider | Google 或 anthropic=true 选择 Claude | Google 模式同 Gemini |
+| VertexProvider | Google 或 anthropic=true 选择 Claude | Google 模式另支持 Imagen 遮罩 |
 | BedrockProvider | 默认 Converse，converse=false 走 Claude InvokeModel，SigV4 和事件流 | 无 |
 | AzureProvider | Azure OpenAI 部署路径和 api-version | 部署图片生成 |
 | OllamaProvider | 原生 /api/chat，NDJSON、工具、思考内容和尾包用量 | 无 |
@@ -42,7 +42,7 @@ Azure 使用部署名。Vertex 接受临时令牌或服务账号 JSON，按项�
 
 | 图片厂商 | 接口与结果 | 输入图片 |
 | --- | --- | --- |
-| Qwen | DashScope 同步 multimodal-generation，读取 message.content 或 results | 支持 |
+| Qwen | DashScope 同步或 Wan 异步，读取 message.content 或 results | 支持 |
 | Doubao | Ark v3，data | 支持 |
 | SiliconFlow | images/generations，images | 支持 |
 | GLM | 智谱 v4，data | 无 |
@@ -50,7 +50,7 @@ Azure 使用部署名。Vertex 接受临时令牌或服务账号 JSON，按项�
 | XAI | images/generations，data | 无 |
 
 Google 根据 imagen- 前缀选择 predict，其余调用 generateContent。读取 outputs 保持 URL 和文件顺序，
-SDK 不自动下载链接。新增图片协议只覆盖同步调用，不支持遮罩、旧版 Wan 异步任务或任意透传参数。
+SDK 不自动下载链接。[Wan 任务、原生遮罩及厂商参数](wan-images.md) 列出异步路径和支持范围。
 具体模型支持的张数、尺寸和编辑能力以实际开通的模型为准。付费提交超时后先核查任务状态，避免重复提交。
 
 ## 压缩与审核
