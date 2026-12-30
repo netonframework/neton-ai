@@ -51,9 +51,11 @@ jobs:
             build/release-manifest.json
       - name: Submit for Central validation only
         env:
+          CENTRAL_QUOTA_JSON: ${{ vars.CENTRAL_QUOTA_JSON }}
           CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}
         run: |
           test -n "$CENTRAL_TOKEN"
+          python3 tools/central_quota.py build/central-bundle.zip
           curl --fail-with-body --silent --show-error \
             -H "Authorization: Bearer $CENTRAL_TOKEN" \
             -F bundle=@build/central-bundle.zip \

@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 import zipfile
+import runpy
 import xml.etree.ElementTree as ET
 
 root = Path(__file__).resolve().parents[1]
@@ -37,6 +38,10 @@ with zipfile.ZipFile(root / 'build/central-bundle.zip', 'w', zipfile.ZIP_DEFLATE
                 data = f.read_bytes()
                 bundle.writestr(name, data)
                 manifest['files'][name] = hashlib.sha256(data).hexdigest()
+                if f.suffix == ".asc":
+                    continue
                 for algorithm in ('md5', 'sha1', 'sha256', 'sha512'):
                     bundle.writestr(name + '.' + algorithm, hashlib.new(algorithm, data).hexdigest())
 (root / 'build/release-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+
+runpy.run_path(str(Path(__file__).with_name("central_quota.py")))["check"]([root / "build/central-bundle.zip"], required=False)

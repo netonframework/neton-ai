@@ -16,6 +16,7 @@ class BundleTest(unittest.TestCase):
         self.root = Path(self.temp.name)
         (self.root / 'tools').mkdir()
         self.script = self.root / 'tools/bundle_release.py'
+        shutil.copy(Path(__file__).with_name("central_quota.py"), self.script.parent)
         shutil.copyfile(Path(__file__).with_name('bundle_release.py'), self.script)
         (self.root / 'gradle.properties').write_text('aiVersion=0.1.0-alpha.1\nnetonVersion=1.0.0-beta26\n')
         self.repo = self.root / 'build/staging-repo/com/netonstream'
@@ -46,7 +47,7 @@ class BundleTest(unittest.TestCase):
         self.assertEqual(manifest['frameworkVersion'], '1.0.0-beta26')
         self.assertEqual(len(manifest['files']), len(self.artifacts) * 8)
         with zipfile.ZipFile(self.root / 'build/central-bundle.zip') as bundle:
-            self.assertEqual(len(bundle.namelist()), len(self.artifacts) * 40)
+            self.assertEqual(len(bundle.namelist()), len(self.artifacts) * 24)
 
     def test_missing_signature_rejected(self):
         next(self.repo.rglob('*.asc')).unlink()
